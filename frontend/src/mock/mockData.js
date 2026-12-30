@@ -24,7 +24,7 @@ export const MOCK_PRODUCTS = [
   { id: 23, name: "Makhana", unit: "kg", aliases: ["makhana", "fox nuts", "lotus seeds", "मखाना"] },
   { id: 24, name: "Toor Dal", unit: "kg", aliases: ["dal", "arhar", "toor", "tuvar dal", "arhar dal", "तूर दाल", "अरहर दाल", "दाल"] },
   { id: 25, name: "Moong Dal", unit: "kg", aliases: ["moong", "mung", "moong dal", "hari moong", "sabut moong", "मूंग", "मूंग दाल"] },
-  { id: 26, name: "Masoor Dal", unit": "kg", aliases: ["masoor", "masur", "masoor dal", "lal dal", "मसूर", "मसूर दाल"] },
+  { id: 26, name: "Masoor Dal", unit: "kg", aliases: ["masoor", "masur", "masoor dal", "lal dal", "मसूर", "मसूर दाल"] },
   { id: 27, name: "Chana Dal", unit: "kg", aliases: ["chana dal", "bengal gram", "चना दाल"] },
   { id: 28, name: "Urad Dal", unit: "kg", aliases: ["urad", "udad", "urad dal", "kali dal", "उड़द", "उड़द दाल"] },
   { id: 29, name: "Rajma", unit: "kg", aliases: ["rajma", "kidney beans", "राजमा"] },
