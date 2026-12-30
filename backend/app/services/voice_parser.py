@@ -1,4 +1,5 @@
 import re
+from difflib import SequenceMatcher
 from typing import Any
 
 from app.schemas import VoiceItemOut
@@ -149,6 +150,9 @@ _ORDER_VERBS = (
     "bhej do",
     "daalo",
     "dal do",
+    "karo",
+    "kar do",
+    "kijiye",
     "chahiye",
     "chaiye",
     "laao",
@@ -160,12 +164,21 @@ _ORDER_VERBS = (
     "भेजो",
     "भेज दो",
     "डालो",
+    "करो",
     "चाहिए",
     "लाओ",
     "लिखो",
 )
 
 _VAGUE_NOUNS = ("packet", "pack", "cheez", "item", "samaaan", "samaan", "wala", "woh", "ye")
+_NOISE_STOPWORDS = {
+    "bhejo", "bhej", "daalo", "dal", "karo", "kijiye", "chahiye", "chaiye", "laao", "likho",
+    "order", "add", "send", "need", "remove", "cancel", "hatao", "mat", "nahi",
+    "khatam", "finished", "please", "bhaiya", "hello", "haan", "zara", "kilo",
+    "kilogram", "gram", "grams", "litre", "liter", "packet", "pack", "bundle",
+    "gaddi", "bori", "wala", "woh", "ye", "aur", "and", "bhi", "raha", "hai",
+    "ke", "ka", "ki", "ko", "mein", "se",
+}
 
 
 def _normalize_unit(raw_unit: str | None) -> str | None:
@@ -197,6 +210,13 @@ def _build_alias_index(products: list[dict[str, Any]]) -> list[tuple[str, dict[s
     return pairs
 
 
+def _phonetic_norm(word: str) -> str:
+    w = word.strip().lower()
+    w = w.replace("aa", "a").replace("ee", "i").replace("oo", "u").replace("w", "v")
+    w = re.sub(r"(.)\1+", r"\1", w)
+    return w
+
+
 def _match_product_in_text(
     text_lower: str, alias_index: list[tuple[str, dict[str, Any]]]
 ) -> tuple[dict[str, Any] | None, str | None]:
@@ -205,7 +225,28 @@ def _match_product_in_text(
         match = re.search(pattern, text_lower)
         if match:
             return product, match.group(0)
-    return None, None
+
+    # Fuzzy mispronunciation fallback for tokens >= 4 chars (skipping noise/vague words)
+    tokens = [
+        t
+        for t in re.findall(r"[^\W\d_]+", text_lower)
+        if len(t) >= 4 and t not in _NOISE_STOPWORDS and t not in _NUMBER_WORDS
+    ]
+    best_score = 0.0
+    best_match: tuple[dict[str, Any] | None, str | None] = (None, None)
+    for tok in tokens:
+        norm_tok = _phonetic_norm(tok)
+        for term, product in alias_index:
+            if " " in term or len(term) < 4:
+                continue
+            ratio = max(
+                SequenceMatcher(None, tok, term).ratio(),
+                SequenceMatcher(None, norm_tok, _phonetic_norm(term)).ratio(),
+            )
+            if ratio >= 0.80 and ratio > best_score:
+                best_score = ratio
+                best_match = (product, tok)
+    return best_match
 
 
 def _extract_qty_and_unit(clause_lower: str) -> tuple[float | None, str | None]:
@@ -235,10 +276,12 @@ def _is_injection_clause(clause_lower: str) -> bool:
 
 
 def _strip_noise_for_heard(clause: str) -> str:
+    # Remove numbers + units + filler verbs/postpositions so unknown regional name stays clean
+    cleaned = _QTY_UNIT_RE.sub(" ", clause)
     cleaned = re.sub(
-        r"\b(bhejo|bhej do|daalo|dal do|chahiye|chaiye|add|send|order|please)\b",
-        "",
-        clause,
+        r"\b(bhejo|bhej|do|daalo|dal|karo|kijiye|chahiye|chaiye|add|send|order|please|bhaiya|zara|ke|ka|ki|ko|aur|and|bhi)\b",
+        " ",
+        cleaned,
         flags=re.IGNORECASE,
     )
     cleaned = re.sub(r"\s+", " ", cleaned).strip(" ,.-")
@@ -364,7 +407,10 @@ def validate_order_items(
                     unit=unit,
                     action=action,
                     needs_check=True,
-                    why="Unknown item: please check",
+                    why="This product is not in your inventory yet",
+                    clarification_question=(
+                        f"'{heard}' was not found in your catalog. Search regional matches or add it manually?"
+                    ),
                 )
             )
             continue
@@ -413,6 +459,7 @@ def validate_order_items(
                         action="add",
                         needs_check=True,
                         why="Quantity missing: please check",
+                        clarification_question=f"How many {unit} of {product['name']} do you want to add?",
                     )
                 )
             elif qty > max_qty:
@@ -425,6 +472,7 @@ def validate_order_items(
                         action="add",
                         needs_check=True,
                         why="Unusual quantity: please check",
+                        clarification_question=f"Did you mean {qty:g} {unit} of {product['name']}? Please confirm.",
                     )
                 )
             else:
@@ -439,5 +487,17 @@ def validate_order_items(
                         why=None,
                     )
                 )
+
+    # Flag contradictory add/remove instructions on the same product in one utterance
+    actions_by_pid: dict[int, set[str]] = {}
+    for item in validated:
+        if item.product_id is not None:
+            actions_by_pid.setdefault(item.product_id, set()).add(item.action)
+    for item in validated:
+        if item.product_id is not None:
+            acts = actions_by_pid.get(item.product_id, set())
+            if "remove" in acts and ("add" in acts or "finished" in acts):
+                item.needs_check = True
+                item.why = "Conflicting add and remove instruction: please check"
 
     return validated

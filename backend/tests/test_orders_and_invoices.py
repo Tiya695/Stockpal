@@ -79,13 +79,25 @@ def test_invoices_csv_upload_valid_and_bad_rows(client):
         "9876543212,2026-12-28,chawal,8,kg\n"
     )
 
-    # Shop cannot upload distributor invoices
-    forbidden = client.post(
+    # Shop cannot upload invoices belonging to another shop (9876543212)
+    shop_other = client.post(
         "/invoices",
         headers={"Authorization": f"Bearer {shop_token}"},
         files={"file": ("invoices.csv", csv_content.encode("utf-8"), "text/csv")},
     )
-    assert forbidden.status_code == 403
+    assert shop_other.status_code == 200
+    assert shop_other.json()["added"] == 0
+    assert len(shop_other.json()["errors"]) == 6
+
+    # Shop CAN upload its own purchase invoice (9876543210)
+    own_csv = "shop_phone,date,product,qty,unit\n9876543210,2026-12-28,Rice,5,kg\n"
+    shop_own = client.post(
+        "/invoices",
+        headers={"Authorization": f"Bearer {shop_token}"},
+        files={"file": ("own.csv", own_csv.encode("utf-8"), "text/csv")},
+    )
+    assert shop_own.status_code == 200
+    assert shop_own.json()["added"] == 1
 
     res = client.post(
         "/invoices",

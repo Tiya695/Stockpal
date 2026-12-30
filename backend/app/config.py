@@ -38,7 +38,7 @@ def _parse_origins(raw: str) -> list[str]:
 class Settings:
     database_url: str = field(
         default_factory=lambda: _normalize_database_url(
-            os.getenv("DATABASE_URL", "sqlite:///./stockpal.db")
+            os.getenv("DATABASE_URL") or f"sqlite:///{(_BASE_DIR / 'stockpal.db').as_posix()}"
         )
     )
     jwt_secret: str = field(

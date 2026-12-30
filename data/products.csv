@@ -1,0 +1,60 @@
+name,unit,category,cost_price,selling_price,moq,distributor_stock,lead_time_days,max_sensible_qty,aliases
+Rice,kg,grain,56.0,65.0,5.0,800.0,2,100.0,chawal|basmati|basmati rice|sona masoori|kolam|parmal|rice|चावल|बासमती
+Wheat,kg,grain,32.0,38.0,5.0,900.0,2,150.0,gehu|gehun|wheat|lokwan|sharbati|गेहूं|गेहूँ
+Wheat Flour,kg,grain,38.0,45.0,5.0,850.0,2,150.0,atta|aata|gehu atta|chakki atta|flour|आटा
+Maida,kg,grain,40.0,48.0,2.0,500.0,2,100.0,maida|refined flour|all purpose flour|मैदा
+Suji,kg,grain,44.0,52.0,2.0,450.0,2,100.0,suji|sooji|rava|semolina|सूजी|रवा
+Besan,kg,pulse,82.0,96.0,2.0,420.0,2,100.0,besan|gram flour|chana atta|बेसन
+Poha,kg,grain,48.0,58.0,2.0,400.0,2,100.0,poha|chivda|flattened rice|aval|पोहा
+Dalia,kg,grain,46.0,55.0,2.0,350.0,2,100.0,dalia|daliya|broken wheat|दलिया
+Bajra,kg,grain,36.0,44.0,5.0,500.0,2,100.0,bajra|bajri|pearl millet|बाजरा
+Jowar,kg,grain,42.0,50.0,5.0,450.0,2,100.0,jowar|jawar|sorghum|ज्वार
+Ragi,kg,grain,54.0,64.0,2.0,350.0,3,100.0,ragi|nachni|finger millet|रागी|नाचनी
+Maize,kg,grain,34.0,42.0,5.0,450.0,2,100.0,makka|makki|makka atta|corn|bhutta|maize|मक्का|मक्की
+Barley,kg,grain,48.0,58.0,2.0,300.0,3,100.0,jau|barley|जौ
+Oats,kg,grain,120.0,145.0,1.0,250.0,3,80.0,oats|jai|ओट्स
+Sabudana,kg,grain,68.0,80.0,2.0,300.0,2,80.0,sabudana|sago|साबूदाना
+Brown Rice,kg,grain,78.0,92.0,2.0,280.0,3,100.0,brown rice|bhura chawal|ब्राउन राइस
+Murmura,kg,grain,52.0,64.0,2.0,320.0,2,80.0,murmura|puffed rice|laiya|kurmura|मुरमुरा|लइया
+Sattu,kg,grain,95.0,115.0,1.0,260.0,2,80.0,sattu|chana sattu|सत्तू
+Rajgira,kg,grain,110.0,130.0,1.0,220.0,3,80.0,rajgira|ramdana|amaranth grain|राजगीरा|रामदाना
+Kuttu,kg,grain,115.0,138.0,1.0,200.0,3,80.0,kuttu|buckwheat|kuttu atta|कुट्टू
+Kangni,kg,grain,88.0,105.0,1.0,200.0,3,80.0,kangni|foxtail millet|kakum|कंगनी
+Quinoa,kg,grain,210.0,250.0,1.0,140.0,4,60.0,quinoa|क्विनोआ
+Makhana,kg,grain,520.0,620.0,1.0,120.0,3,50.0,makhana|fox nuts|lotus seeds|मखाना
+Toor Dal,kg,pulse,132.0,152.0,2.0,600.0,2,100.0,dal|arhar|toor|tuvar dal|arhar dal|तूर दाल|अरहर दाल|दाल
+Moong Dal,kg,pulse,110.0,128.0,2.0,550.0,2,100.0,moong|mung|moong dal|hari moong|sabut moong|मूंग|मूंग दाल
+Masoor Dal,kg,pulse,92.0,108.0,2.0,500.0,2,100.0,masoor|masur|masoor dal|lal dal|मसूर|मसूर दाल
+Chana Dal,kg,pulse,84.0,98.0,2.0,550.0,2,100.0,chana dal|bengal gram|चना दाल
+Urad Dal,kg,pulse,118.0,136.0,2.0,450.0,2,100.0,urad|udad|urad dal|kali dal|उड़द|उड़द दाल
+Rajma,kg,pulse,125.0,146.0,2.0,400.0,2,100.0,rajma|kidney beans|राजमा
+Kabuli Chana,kg,pulse,122.0,142.0,2.0,380.0,2,100.0,kabuli chana|chhole|chole|chickpeas|safed chana|काबुली चना|छोले
+Kala Chana,kg,pulse,76.0,90.0,2.0,480.0,2,100.0,kala chana|chana|desi chana|काला चना|चना
+Soyabean,kg,pulse,96.0,114.0,2.0,360.0,2,100.0,soyabean|soybean|soya|soya chunks|सोयाबीन
+Spinach,bundle,green,18.0,25.0,2.0,300.0,1,80.0,palak|spinach|saag|greens|पालक|साग
+Coriander Leaves,bundle,green,14.0,20.0,2.0,320.0,1,80.0,hara dhaniya|kothmir|coriander leaves|dhaniya patta|हरा धनिया|धनिया
+Fenugreek Leaves,bundle,green,16.0,24.0,2.0,280.0,1,80.0,methi|methi patta|kasuri methi|fenugreek|मेथी
+Mint Leaves,bundle,green,12.0,18.0,2.0,260.0,1,80.0,pudina|mint|mint leaves|पुदीना
+Mustard Greens,bundle,green,20.0,28.0,2.0,240.0,1,80.0,sarson|sarson saag|mustard greens|सरसों|सरसों साग
+Bathua,bundle,green,18.0,25.0,2.0,220.0,1,80.0,bathua|bathua saag|chenopodium|बथुआ
+Amaranth Leaves,bundle,green,16.0,22.0,2.0,220.0,1,80.0,chaulai|lal saag|amaranth leaves|चौलाई|लाल साग
+Curry Leaves,bundle,green,10.0,15.0,2.0,250.0,1,80.0,kadi patta|curry patta|curry leaves|मीठा नीम|कड़ी पत्ता
+Cabbage,kg,green,24.0,32.0,2.0,400.0,1,100.0,patta gobhi|band gobhi|cabbage|पत्ता गोभी|बंद गोभी
+Cauliflower,kg,green,32.0,42.0,2.0,380.0,1,100.0,phool gobhi|gobhi|cauliflower|फूल गोभी|गोभी
+Okra,kg,green,44.0,56.0,2.0,300.0,1,100.0,bhindi|okra|ladyfinger|भिंडी
+Green Peas,kg,green,52.0,66.0,2.0,320.0,1,100.0,matar|hara matar|green peas|peas|मटर
+Potato,kg,green,22.0,30.0,5.0,900.0,1,150.0,aloo|alu|potato|batata|आलू
+Onion,kg,green,30.0,40.0,5.0,850.0,1,150.0,pyaz|pyaaz|kanda|onion|प्याज|प्याज़
+Tomato,kg,green,28.0,38.0,2.0,600.0,1,100.0,tamatar|tomato|टमाटर
+Green Chilli,kg,green,60.0,78.0,1.0,220.0,1,50.0,hari mirch|mirchi|green chilli|chilli|हरी मिर्च|मिर्च
+Sugar,kg,staple,42.0,48.0,5.0,800.0,2,100.0,cheeni|chini|shakkar|sugar|चीनी|शक्कर
+Jaggery,kg,staple,52.0,64.0,2.0,400.0,2,100.0,gud|gur|jaggery|गुड़
+Oil,l,staple,135.0,155.0,2.0,700.0,2,100.0,tel|cooking oil|mustard oil|refined oil|sarson tel|oil|तेल
+Ghee,l,staple,540.0,610.0,1.0,240.0,2,60.0,ghee|desi ghee|घी
+Salt,kg,staple,20.0,26.0,5.0,950.0,2,100.0,namak|tata salt|salt|नमक
+Tea,packet,staple,115.0,135.0,2.0,500.0,2,80.0,chai|chai patti|tea|चाय|चाय पत्ती
+Milk,l,staple,54.0,62.0,2.0,500.0,1,100.0,doodh|dudh|milk|दूध
+Biscuits,packet,staple,9.0,10.0,10.0,1200.0,2,120.0,biscuit|parle|parle g|बिस्कुट
+Soap,pcs,staple,28.0,35.0,5.0,900.0,2,120.0,sabun|bathing soap|soap|साबुन
+Turmeric,kg,staple,195.0,230.0,1.0,300.0,2,50.0,haldi|turmeric|हल्दी
+Cumin,kg,staple,340.0,395.0,1.0,250.0,2,50.0,jeera|zeera|cumin|जीरा

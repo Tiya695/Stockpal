@@ -8,8 +8,21 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.config import get_settings
-from app.database import init_db
-from app.routes import auth, invoices, orders, products, voice
+from app.database import SessionLocal, init_db
+from app.models import Product
+from app.routes import (
+    analytics,
+    auth,
+    distributor,
+    insights,
+    inventory,
+    invoices,
+    orders,
+    products,
+    simulation,
+    smartcash,
+    voice,
+)
 from app.schemas import HealthOut
 
 logging.basicConfig(
@@ -22,6 +35,20 @@ logger = logging.getLogger("stockpal")
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
+    # Auto-bootstrap an empty deployment database (catalog + demo accounts if configured)
+    try:
+        db = SessionLocal()
+        if db.query(Product).count() == 0:
+            from seed import seed_database
+
+            seed_database(db)
+    except Exception as exc:
+        logger.warning("Startup seed check skipped: %s", exc)
+    finally:
+        try:
+            db.close()
+        except Exception:
+            pass
     yield
 
 
@@ -34,7 +61,7 @@ def create_app() -> FastAPI:
         CORSMiddleware,
         allow_origins=settings.allowed_origins,
         allow_credentials=True,
-        allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type"],
     )
 
@@ -72,9 +99,15 @@ def create_app() -> FastAPI:
 
     app.include_router(auth.router)
     app.include_router(products.router)
+    app.include_router(inventory.router)
     app.include_router(voice.router)
     app.include_router(orders.router)
     app.include_router(invoices.router)
+    app.include_router(analytics.router)
+    app.include_router(smartcash.router)
+    app.include_router(insights.router)
+    app.include_router(distributor.router)
+    app.include_router(simulation.router)
 
     return app
 

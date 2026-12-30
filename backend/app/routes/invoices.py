@@ -7,19 +7,22 @@ from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.deps import require_distributor
+from app.deps import get_current_user
 from app.models import Invoice, InvoiceLine, Product, Shop, User
 from app.schemas import InvoiceUploadOut
 from app.security import normalize_phone
+from app.services.product_discovery import accessible_products_filter
 
 router = APIRouter(tags=["invoices"])
 
 _REQUIRED_COLS = {"shop_phone", "date", "product", "qty", "unit"}
 
 
-def _build_product_lookup(db: Session) -> dict[str, Product]:
+def _build_product_lookup(db: Session, shop_id: int | None = None) -> dict[str, Product]:
     lookup: dict[str, Product] = {}
-    for p in db.query(Product).all():
+    q = db.query(Product).filter(accessible_products_filter(db, shop_id))
+
+    for p in q.all():
         lookup[p.name.strip().lower()] = p
         for alias in p.aliases or []:
             cleaned = str(alias).strip().lower()
@@ -32,9 +35,15 @@ def _build_product_lookup(db: Session) -> dict[str, Product]:
 async def upload_invoices_csv(
     request: Request,
     file: UploadFile | None = File(default=None),
-    distributor: User = Depends(require_distributor),
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    if current_user.role not in {"distributor", "shop"}:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Distributor or shop account required",
+        )
+
     if file is not None:
         raw_bytes = await file.read()
     else:
@@ -69,13 +78,21 @@ async def upload_invoices_csv(
             detail=f"Missing required CSV columns: {', '.join(sorted(missing))}",
         )
 
-    shops_by_phone = {
-        s.phone: s
-        for s in db.query(Shop)
-        .filter((Shop.distributor_id == distributor.id) | (Shop.distributor_id.is_(None)))
-        .all()
-    }
-    product_lookup = _build_product_lookup(db)
+    own_shop: Shop | None = None
+    if current_user.role == "shop":
+        own_shop = db.query(Shop).filter(Shop.user_id == current_user.id).first()
+        if own_shop is None:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Shop not found")
+        shops_by_phone = {own_shop.phone: own_shop}
+        product_lookup = _build_product_lookup(db, shop_id=own_shop.id)
+    else:
+        shops_by_phone = {
+            s.phone: s
+            for s in db.query(Shop)
+            .filter((Shop.distributor_id == current_user.id) | (Shop.distributor_id.is_(None)))
+            .all()
+        }
+        product_lookup = _build_product_lookup(db, shop_id=None)
 
     grouped_lines: dict[tuple[int, date], list[tuple[Product, float, str]]] = defaultdict(list)
     errors: list[str] = []
@@ -100,7 +117,7 @@ async def upload_invoices_csv(
 
         shop = shops_by_phone.get(phone)
         if shop is None:
-            errors.append(f"Row {row_idx}: shop '{phone}' not found")
+            errors.append(f"Row {row_idx}: shop '{phone}' not found or not accessible")
             continue
 
         try:
@@ -129,9 +146,9 @@ async def upload_invoices_csv(
     for (shop_id, inv_date), lines in grouped_lines.items():
         invoice = Invoice(
             shop_id=shop_id,
-            distributor_id=distributor.id,
+            distributor_id=current_user.id if current_user.role == "distributor" else own_shop.distributor_id if own_shop else None,
             invoice_date=inv_date,
-            source="csv",
+            source="purchase_invoice",
         )
         for product, qty, unit in lines:
             invoice.lines.append(
