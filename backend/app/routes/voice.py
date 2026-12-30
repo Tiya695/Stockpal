@@ -1,0 +1,103 @@
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
+from sqlalchemy.orm import Session
+
+from app.ai_client import (
+    AudioValidationError,
+    SpeechAPIError,
+    extract_order_items_with_llm,
+    transcribe_audio,
+)
+from app.config import Settings, get_settings
+from app.database import get_db
+from app.deps import get_current_user
+from app.models import Product, Shop, User, VoiceNote
+from app.schemas import VoiceOut, VoiceTextIn
+from app.security import rate_limiter
+from app.services.voice_parser import parse_order_basic, validate_order_items
+
+router = APIRouter(tags=["voice"])
+
+
+@router.post("/voice", response_model=VoiceOut)
+async def process_voice(
+    request: Request,
+    file: UploadFile | None = File(default=None),
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(get_settings),
+):
+    if not rate_limiter.allow(f"voice:{current_user.id}", limit=20, window_seconds=60):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many voice requests. Please wait a moment.",
+        )
+
+    transcript = ""
+    if file is not None:
+        raw_bytes = await file.read()
+        try:
+            transcript = await transcribe_audio(
+                raw_bytes, file.filename, file.content_type, settings
+            )
+        except AudioValidationError as exc:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+        except SpeechAPIError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+            )
+    else:
+        content_type = request.headers.get("content-type", "")
+        if "application/json" not in content_type.lower():
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Provide an audio file or JSON {'text': '...'}",
+            )
+        try:
+            payload = await request.json()
+            body = VoiceTextIn(**payload)
+        except Exception:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Invalid text payload",
+            )
+        transcript = body.text.strip()
+        if not transcript:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail="Text cannot be empty",
+            )
+
+    db_products = db.query(Product).order_by(Product.id.asc()).all()
+    products_dicts = [
+        {
+            "id": p.id,
+            "name": p.name,
+            "unit": p.unit,
+            "aliases": p.aliases or [],
+            "max_sensible_qty": p.max_sensible_qty,
+        }
+        for p in db_products
+    ]
+
+    llm_items = await extract_order_items_with_llm(transcript, products_dicts, settings)
+    if llm_items is not None:
+        mode = "ai"
+        raw_items = llm_items
+    else:
+        mode = "basic"
+        raw_items = parse_order_basic(transcript, products_dicts)
+
+    items = validate_order_items(raw_items, products_dicts, transcript)
+
+    shop = db.query(Shop).filter(Shop.user_id == current_user.id).first()
+    voice_note = VoiceNote(
+        user_id=current_user.id,
+        shop_id=shop.id if shop else None,
+        transcript=transcript,
+        mode=mode,
+        items_json=[item.model_dump() for item in items],
+    )
+    db.add(voice_note)
+    db.commit()
+
+    return VoiceOut(transcript=transcript, mode=mode, items=items)
