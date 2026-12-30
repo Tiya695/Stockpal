@@ -303,3 +303,104 @@ class InsightExplainOut(BaseModel):
     mode: Literal["ai", "deterministic"]
     language: Literal["en", "hinglish", "hi"]
     insights: list[ProductInsightOut]
+
+
+# --- Phase 2 Differentiation Schemas ---
+
+
+class AnomalyAlertOut(BaseModel):
+    product_id: int
+    product_name: str
+    unit: str
+    anomaly_type: Literal[
+        "demand_spike",
+        "demand_drop",
+        "unusual_quantity",
+        "inconsistent_consumption",
+        "potential_overstock",
+    ]
+    severity: Literal["high", "medium", "low"]
+    z_score: float
+    latest_weekly_qty: float
+    baseline_weekly_avg: float
+    reason: str
+
+
+class AnomaliesResponseOut(BaseModel):
+    total_alerts: int
+    alerts: list[AnomalyAlertOut]
+
+
+class CollectiveShopShareOut(BaseModel):
+    shop_label: str
+    predicted_7d_qty: float
+    pending_qty: float
+
+
+class CollectiveDemandItemOut(BaseModel):
+    product_id: int
+    product_name: str
+    unit: str
+    category: str
+    participating_shops_count: int
+    combined_predicted_7d_qty: float
+    pending_order_qty: float
+    total_required_qty: float
+    distributor_stock: float
+    shortfall_qty: float
+    needs_replenishment: bool
+    increasing_demand: bool
+    shop_breakdown: list[CollectiveShopShareOut] = Field(default_factory=list)
+
+
+class CollectiveDemandOut(BaseModel):
+    total_shops: int
+    pending_orders_count: int
+    accepted_orders_count: int
+    products_increasing_demand: int
+    products_needing_replenishment: int
+    items: list[CollectiveDemandItemOut]
+
+
+class WhatIfSimulationIn(BaseModel):
+    demand_change_pct: float = Field(default=0.0, ge=-80.0, le=300.0)
+    delivery_delay_days: int = Field(default=0, ge=0, le=30)
+    budget: float = Field(default=5000.0, gt=0, le=10_000_000)
+    product_demand_overrides: dict[int, float] = Field(default_factory=dict)
+    unavailable_product_ids: list[int] = Field(default_factory=list)
+
+
+class SimulatedProductOut(BaseModel):
+    product_id: int
+    name: str
+    unit: str
+    baseline_stock: float
+    simulated_stock: float
+    baseline_days_left: Optional[float] = None
+    simulated_days_left: Optional[float] = None
+    baseline_risk: str
+    simulated_risk: str
+    baseline_recommended_qty: int
+    simulated_recommended_qty: int
+    available_from_distributor: bool
+
+
+class WhatIfScenarioSnapshotOut(BaseModel):
+    critical_count: int
+    low_stock_count: int
+    total_recommended_cost: float
+    affordable_cost: float
+    remaining_budget: float
+    selected_count: int
+    excluded_count: int
+
+
+class WhatIfSimulationOut(BaseModel):
+    is_simulated: bool = True
+    disclaimer: str
+    parameters: WhatIfSimulationIn
+    baseline: WhatIfScenarioSnapshotOut
+    simulated: WhatIfScenarioSnapshotOut
+    items: list[SimulatedProductOut]
+    simulated_smartcash: SmartCashScenarioOut
+

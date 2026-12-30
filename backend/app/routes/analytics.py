@@ -4,7 +4,8 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.deps import require_shop
 from app.models import Product, Shop, User
-from app.schemas import ProductForecastOut, StockHealthResponseOut
+from app.schemas import AnomaliesResponseOut, ProductForecastOut, StockHealthResponseOut
+from app.services.anomaly import detect_anomalies_for_shop
 from app.services.forecast import compute_product_forecast
 from app.services.stock_health import compute_stock_health_for_shop
 
@@ -19,6 +20,16 @@ def get_stock_health(
 ):
     _, shop = shop_ctx
     return compute_stock_health_for_shop(db, shop.id, persist_audit=persist)
+
+
+@router.get("/analytics/anomalies", response_model=AnomaliesResponseOut)
+def get_anomalies(
+    persist: bool = Query(default=False),
+    shop_ctx: tuple[User, Shop] = Depends(require_shop),
+    db: Session = Depends(get_db),
+):
+    _, shop = shop_ctx
+    return detect_anomalies_for_shop(db, shop.id, persist_audit=persist)
 
 
 @router.get("/forecast/{product_id}", response_model=ProductForecastOut)

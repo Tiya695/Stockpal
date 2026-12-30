@@ -198,3 +198,21 @@ with HTTP status `400`, `401`, `403`, `422`, or `429`.
 - **Body**: `{"product_id": 1, "language": "en"}` (`en | hinglish | hi`)
 - **Response `200`**: Grounded explanations with `why_recommended`, `historical_basis`, `consequence_if_skipped`, `demand_trend`, `confidence`, `missing_info`, `mode` (`ai | deterministic`), and `facts`.
 
+---
+
+## Round 2 Differentiation Endpoints (Phase 2)
+
+### `GET /analytics/anomalies`
+- **Auth**: Bearer token (shop)
+- **Response `200`**: `{"total_alerts": 2, "alerts": [...]}` with `anomaly_type` (`demand_spike | demand_drop | unusual_quantity | inconsistent_consumption | potential_overstock`), `severity`, `z_score`, and `reason`.
+
+### `GET /distributor/collective-demand`
+- **Auth**: Bearer token (distributor)
+- **Response `200`**: Aggregated predicted 7-day demand and pending order demand across participating shops (`combined_predicted_7d_qty`, `pending_order_qty`, `distributor_stock`, `shortfall_qty`, `needs_replenishment`, `increasing_demand`, and anonymized `shop_breakdown`). Shops receive `403`.
+
+### `POST /simulation/what-if`
+- **Auth**: Bearer token (shop)
+- **Body**: `{"demand_change_pct": 20, "delivery_delay_days": 3, "budget": 5000, "product_demand_overrides": {}, "unavailable_product_ids": []}`
+- **Response `200`**: Non-mutating `baseline` vs `simulated` comparison with updated `items` and `simulated_smartcash`.
+
+

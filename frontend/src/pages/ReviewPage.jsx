@@ -9,6 +9,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { createOrder } from "../api";
+import ConfirmDialog from "../components/ConfirmDialog";
 import ErrorBanner from "../components/ErrorBanner";
 
 export default function ReviewPage({
@@ -26,8 +27,14 @@ export default function ReviewPage({
   );
   const [addQty, setAddQty] = useState("5");
   const [submitting, setSubmitting] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [error, setError] = useState("");
   const [confirmedOrderId, setConfirmedOrderId] = useState(null);
+
+  function getMaxSensible(productId) {
+    const prod = products.find((p) => p.id === productId);
+    return Number(prod?.max_sensible_qty || 100);
+  }
 
   const flaggedCount = draftItems.filter(
     (item) => item.needs_check || !item.product_id || !item.qty || Number(item.qty) <= 0
@@ -58,6 +65,7 @@ export default function ReviewPage({
       };
       const res = await createOrder(payload);
       setConfirmedOrderId(res.order_id);
+      setConfirmOpen(false);
       onClearDraft();
     } catch (err) {
       setError(err?.message || "Could not confirm order. Try again.");
@@ -92,7 +100,7 @@ export default function ReviewPage({
             onClick={() => navigate("/")}
             className="inline-flex min-h-[52px] items-center rounded-full border-2 border-[#4C1526]/20 bg-[#FBF7EF] px-6 text-base font-bold text-[#4C1526]"
           >
-            Back to Home
+            Back to Dashboard
           </button>
         </div>
       </div>
@@ -108,7 +116,7 @@ export default function ReviewPage({
         </span>
         <h1 className="mt-1 text-2xl font-extrabold text-[#4C1526]">Review & Confirm Order</h1>
         <p className="text-base text-[#6B4A54]">
-          Nothing is ordered until you fix every "Please check" flag and tap Confirm.
+          Nothing is ordered until you fix every &ldquo;Please check&rdquo; flag and tap Confirm.
         </p>
       </div>
 
@@ -121,7 +129,7 @@ export default function ReviewPage({
         >
           <AlertTriangle className="h-6 w-6 shrink-0 text-amber-700" />
           <span>
-            {flaggedCount} item{flaggedCount > 1 ? "s" : ""} marked "Please check". Fix or remove{" "}
+            {flaggedCount} item{flaggedCount > 1 ? "s" : ""} marked &ldquo;Please check&rdquo;. Fix or remove{" "}
             {flaggedCount > 1 ? "them" : "it"} before confirming.
           </span>
         </div>
@@ -131,7 +139,7 @@ export default function ReviewPage({
         <div className="stockpal-shadow rounded-[22px] border border-[#4C1526]/12 bg-white p-6 text-center">
           <p className="text-lg font-bold text-[#4C1526]">Your draft order is empty.</p>
           <p className="mt-1 text-base text-[#6B4A54]">
-            Add an item below, use Suggested items from Home, or speak your order.
+            Add an item below, use Suggested items from Dashboard, or speak your order.
           </p>
         </div>
       ) : (
@@ -139,6 +147,7 @@ export default function ReviewPage({
           {draftItems.map((item) => {
             const isFlagged =
               item.needs_check || !item.product_id || !item.qty || Number(item.qty) <= 0;
+            const maxSensible = getMaxSensible(item.product_id);
             return (
               <div
                 key={item.key}
@@ -153,7 +162,7 @@ export default function ReviewPage({
                     ) : (
                       <div>
                         <label className="block text-sm font-bold text-amber-950">
-                          Heard "{item.heard}" — choose product:
+                          Heard &ldquo;{item.heard}&rdquo; — choose product:
                         </label>
                         <select
                           value=""
@@ -165,7 +174,10 @@ export default function ReviewPage({
                                 name: prod.name,
                                 unit: prod.unit,
                                 needs_check: !item.qty || Number(item.qty) <= 0,
-                                why: !item.qty || Number(item.qty) <= 0 ? "Quantity missing: please check" : null,
+                                why:
+                                  !item.qty || Number(item.qty) <= 0
+                                    ? "Quantity missing: please check"
+                                    : null,
                               });
                             }
                           }}
@@ -197,7 +209,7 @@ export default function ReviewPage({
                         const next = Math.max(1, (Number(item.qty) || 1) - 1);
                         onUpdateDraftItem(item.key, {
                           qty: next,
-                          needs_check: !item.product_id,
+                          needs_check: !item.product_id || next > maxSensible,
                           why: !item.product_id ? item.why : null,
                         });
                       }}
@@ -215,7 +227,7 @@ export default function ReviewPage({
                         value={item.qty ?? ""}
                         onChange={(e) => {
                           const val = e.target.value === "" ? null : Number(e.target.value);
-                          const invalid = val === null || val <= 0 || val > 100;
+                          const invalid = val === null || val <= 0 || val > maxSensible;
                           onUpdateDraftItem(item.key, {
                             qty: val,
                             needs_check: !item.product_id || invalid,
@@ -223,7 +235,7 @@ export default function ReviewPage({
                               ? "Unknown item: please check"
                               : val === null || val <= 0
                               ? "Quantity missing: please check"
-                              : val > 100
+                              : val > maxSensible
                               ? "Unusual quantity: please check"
                               : null,
                           });
@@ -240,10 +252,10 @@ export default function ReviewPage({
                         const next = (Number(item.qty) || 0) + 1;
                         onUpdateDraftItem(item.key, {
                           qty: next,
-                          needs_check: !item.product_id || next > 100,
+                          needs_check: !item.product_id || next > maxSensible,
                           why: !item.product_id
                             ? item.why
-                            : next > 100
+                            : next > maxSensible
                             ? "Unusual quantity: please check"
                             : null,
                         });
@@ -269,7 +281,6 @@ export default function ReviewPage({
         </div>
       )}
 
-      {/* Add item manually */}
       {products.length > 0 && (
         <form
           onSubmit={handleAddManual}
@@ -319,7 +330,7 @@ export default function ReviewPage({
         <button
           type="button"
           disabled={!canConfirm}
-          onClick={handleConfirmOrder}
+          onClick={() => setConfirmOpen(true)}
           className="stockpal-liquid-btn flex min-h-[56px] w-full items-center justify-center gap-2 rounded-full px-6 text-lg font-extrabold shadow-lg disabled:cursor-not-allowed disabled:opacity-45"
         >
           <span className="button-fill" aria-hidden="true" />
@@ -327,6 +338,16 @@ export default function ReviewPage({
           <span>{submitting ? "Sending order..." : "Confirm & Send Order"}</span>
         </button>
       </div>
+
+      <ConfirmDialog
+        open={confirmOpen}
+        title="Send order to distributor?"
+        message={`You are placing an order for ${draftItems.length} item(s). Once sent, your distributor can Accept or Query it.`}
+        confirmLabel="Send Order"
+        busy={submitting}
+        onConfirm={handleConfirmOrder}
+        onCancel={() => setConfirmOpen(false)}
+      />
     </div>
   );
 }

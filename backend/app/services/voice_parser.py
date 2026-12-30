@@ -1,4 +1,5 @@
 import re
+from difflib import SequenceMatcher
 from typing import Any
 
 from app.schemas import VoiceItemOut
@@ -166,6 +167,13 @@ _ORDER_VERBS = (
 )
 
 _VAGUE_NOUNS = ("packet", "pack", "cheez", "item", "samaaan", "samaan", "wala", "woh", "ye")
+_NOISE_STOPWORDS = {
+    "bhejo", "bhej", "daalo", "dal", "chahiye", "chaiye", "laao", "likho",
+    "order", "add", "send", "need", "remove", "cancel", "hatao", "mat", "nahi",
+    "khatam", "finished", "please", "bhaiya", "hello", "haan", "zara", "kilo",
+    "kilogram", "gram", "grams", "litre", "liter", "packet", "pack", "bundle",
+    "gaddi", "bori", "wala", "woh", "ye", "aur", "and", "bhi", "raha", "hai",
+}
 
 
 def _normalize_unit(raw_unit: str | None) -> str | None:
@@ -197,6 +205,13 @@ def _build_alias_index(products: list[dict[str, Any]]) -> list[tuple[str, dict[s
     return pairs
 
 
+def _phonetic_norm(word: str) -> str:
+    w = word.strip().lower()
+    w = w.replace("aa", "a").replace("ee", "i").replace("oo", "u").replace("w", "v")
+    w = re.sub(r"(.)\1+", r"\1", w)
+    return w
+
+
 def _match_product_in_text(
     text_lower: str, alias_index: list[tuple[str, dict[str, Any]]]
 ) -> tuple[dict[str, Any] | None, str | None]:
@@ -205,7 +220,28 @@ def _match_product_in_text(
         match = re.search(pattern, text_lower)
         if match:
             return product, match.group(0)
-    return None, None
+
+    # Fuzzy mispronunciation fallback for tokens >= 4 chars (skipping noise/vague words)
+    tokens = [
+        t
+        for t in re.findall(r"[^\W\d_]+", text_lower)
+        if len(t) >= 4 and t not in _NOISE_STOPWORDS and t not in _NUMBER_WORDS
+    ]
+    best_score = 0.0
+    best_match: tuple[dict[str, Any] | None, str | None] = (None, None)
+    for tok in tokens:
+        norm_tok = _phonetic_norm(tok)
+        for term, product in alias_index:
+            if " " in term or len(term) < 4:
+                continue
+            ratio = max(
+                SequenceMatcher(None, tok, term).ratio(),
+                SequenceMatcher(None, norm_tok, _phonetic_norm(term)).ratio(),
+            )
+            if ratio >= 0.80 and ratio > best_score:
+                best_score = ratio
+                best_match = (product, tok)
+    return best_match
 
 
 def _extract_qty_and_unit(clause_lower: str) -> tuple[float | None, str | None]:
@@ -439,5 +475,17 @@ def validate_order_items(
                         why=None,
                     )
                 )
+
+    # Flag contradictory add/remove instructions on the same product in one utterance
+    actions_by_pid: dict[int, set[str]] = {}
+    for item in validated:
+        if item.product_id is not None:
+            actions_by_pid.setdefault(item.product_id, set()).add(item.action)
+    for item in validated:
+        if item.product_id is not None:
+            acts = actions_by_pid.get(item.product_id, set())
+            if "remove" in acts and ("add" in acts or "finished" in acts):
+                item.needs_check = True
+                item.why = "Conflicting add and remove instruction: please check"
 
     return validated

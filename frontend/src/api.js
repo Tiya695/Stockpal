@@ -285,3 +285,44 @@ export async function uploadInvoicesCsv(file) {
   form.append("file", file);
   return request("/invoices", { method: "POST", body: form });
 }
+
+export async function getStockHealth() {
+  return request("/analytics/stock-health");
+}
+
+export async function getProductForecast(productId) {
+  return request(`/forecast/${productId}`);
+}
+
+export async function optimiseSmartCash({
+  budget,
+  scenario = "balanced",
+  include_all_scenarios = true,
+}) {
+  return request("/smartcash/optimise", {
+    method: "POST",
+    json: { budget, scenario, include_all_scenarios },
+  });
+}
+
+export async function getAnomalies() {
+  return request("/analytics/anomalies");
+}
+
+export async function getCollectiveDemand() {
+  return request("/distributor/collective-demand");
+}
+
+export async function explainInsights({ product_id = null, language = "en" } = {}) {
+  return request("/insights/explain", {
+    method: "POST",
+    json: { product_id, language },
+  });
+}
+
+export async function runWhatIfSimulation(payload) {
+  return request("/simulation/what-if", {
+    method: "POST",
+    json: payload,
+  });
+}

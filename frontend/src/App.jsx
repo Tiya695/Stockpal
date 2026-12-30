@@ -6,11 +6,15 @@ import CsvUploadPage from "./pages/CsvUploadPage";
 import DistributorPage from "./pages/DistributorPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import HomePage from "./pages/HomePage";
+import InsightsPage from "./pages/InsightsPage";
 import LoginPage from "./pages/LoginPage";
 import OrdersPage from "./pages/OrdersPage";
+import PredictPage from "./pages/PredictPage";
 import ProfilePage from "./pages/ProfilePage";
 import ReviewPage from "./pages/ReviewPage";
 import SignupPage from "./pages/SignupPage";
+import SimulationPage from "./pages/SimulationPage";
+import SmartCashPage from "./pages/SmartCashPage";
 import SpeakPage from "./pages/SpeakPage";
 
 function newRequestId() {
@@ -126,6 +130,21 @@ export default function App() {
     });
   }
 
+  function handleReplaceDraftFromSmartCash(items) {
+    setDraftItems(
+      items.map((item) => ({
+        key: `p-${item.product_id}`,
+        product_id: item.product_id,
+        name: item.name,
+        qty: item.qty,
+        unit: item.unit,
+        needs_check: false,
+        why: null,
+      }))
+    );
+    setRequestId(newRequestId());
+  }
+
   function handleApplyVoiceItems(voiceItems) {
     setDraftItems((prev) => {
       let next = [...prev];
@@ -176,27 +195,23 @@ export default function App() {
   }
 
   function handleAddProductToDraft(prod, qty) {
+    const maxSensible = Number(prod.max_sensible_qty || 100);
     setDraftItems((prev) => {
       const idx = prev.findIndex((i) => i.product_id === prod.id);
+      const isUnusual = Number(qty) > maxSensible;
+      const entry = {
+        key: `p-${prod.id}`,
+        product_id: prod.id,
+        name: prod.name,
+        qty: Number(qty),
+        unit: prod.unit,
+        needs_check: isUnusual,
+        why: isUnusual ? "Unusual quantity: please check" : null,
+      };
       if (idx >= 0) {
-        return prev.map((i, k) =>
-          k === idx
-            ? { ...i, qty: Number(qty), needs_check: Number(qty) > 100, why: Number(qty) > 100 ? "Unusual quantity: please check" : null }
-            : i
-        );
+        return prev.map((i, k) => (k === idx ? entry : i));
       }
-      return [
-        ...prev,
-        {
-          key: `p-${prod.id}`,
-          product_id: prod.id,
-          name: prod.name,
-          qty: Number(qty),
-          unit: prod.unit,
-          needs_check: Number(qty) > 100,
-          why: Number(qty) > 100 ? "Unusual quantity: please check" : null,
-        },
-      ];
+      return [...prev, entry];
     });
   }
 
@@ -259,6 +274,17 @@ export default function App() {
                 />
               }
             />
+            <Route path="/predict" element={<PredictPage />} />
+            <Route
+              path="/smartcash"
+              element={
+                <SmartCashPage
+                  onReplaceDraftFromSmartCash={handleReplaceDraftFromSmartCash}
+                />
+              }
+            />
+            <Route path="/insights" element={<InsightsPage />} />
+            <Route path="/simulate" element={<SimulationPage />} />
             <Route
               path="/speak"
               element={
