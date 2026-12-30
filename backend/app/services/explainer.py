@@ -51,7 +51,7 @@ def _build_deterministic_insight(
         if item.days_until_stockout is not None
         else "unknown"
     )
-    risk_pct = int(round(item.stockout_probability * 100))
+    risk_pct = int(round((item.stockout_probability or 0.0) * 100))
 
     if trend_direction == "increasing":
         trend_phrase = f"increasing ({trend_pct:+.1f}% vs prior weeks)"

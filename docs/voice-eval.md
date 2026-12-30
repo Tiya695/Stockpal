@@ -8,7 +8,7 @@ Evaluated `24` test cases from `eval/cases.json` against `POST /voice` (determin
 - **Quantity Extraction Accuracy**: `100.0%` (26/26)
 - **Uncertainty Detection Recall (`needs_check`)**: `100.0%` (10/10)
 - **False Acceptance Rate**: `0.0%` (0 unflagged risky/injected items)
-- **Average Processing Time**: `29.7 ms`
+- **Average Processing Time**: `77.1 ms`
 - **API Failure Rate**: `0.0%` (0/24)
 
 ## Case-by-Case Results

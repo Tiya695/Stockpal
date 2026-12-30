@@ -56,12 +56,110 @@ class ProductOut(BaseModel):
     unit: str
     aliases: list[str]
     category: str = "staple"
-    cost_price: float = 50.0
-    selling_price: float = 60.0
+    cost_price: Optional[float] = None
+    selling_price: Optional[float] = None
+    is_verified_price: bool = False
     moq: float = 1.0
     distributor_stock: float = 500.0
     lead_time_days: int = 2
     max_sensible_qty: float = 100.0
+
+
+class ProductCreateIn(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    unit: str = Field(min_length=1, max_length=30)
+    category: str = Field(default="regional", min_length=1, max_length=40)
+    aliases: list[str] = Field(default_factory=list)
+    cost_price: Optional[float] = Field(default=None, gt=0)
+    selling_price: Optional[float] = Field(default=None, gt=0)
+    moq: float = Field(default=1.0, gt=0)
+    lead_time_days: int = Field(default=2, ge=1, le=30)
+    opening_stock: Optional[float] = Field(default=None, ge=0)
+
+
+class ProductAliasAddIn(BaseModel):
+    alias: str = Field(min_length=1, max_length=80)
+
+
+class ProductDiscoverIn(BaseModel):
+    query: str = Field(min_length=1, max_length=120)
+
+
+class DiscoveryCandidateOut(BaseModel):
+    product_id: Optional[int] = None
+    name: str
+    suggested_category: Optional[str] = None
+    suggested_unit: Optional[str] = None
+    description: str
+    source: str
+    source_url: Optional[str] = None
+    match_type: Literal["catalog_fuzzy", "external_lookup"]
+    confidence: float
+
+
+class ProductDiscoverOut(BaseModel):
+    query: str
+    exact_product: Optional[ProductOut] = None
+    candidates: list[DiscoveryCandidateOut] = Field(default_factory=list)
+    requires_user_confirmation: bool = True
+    message: str
+
+
+class InventoryUpsertIn(BaseModel):
+    product_id: int
+    current_stock: float = Field(ge=0)
+    custom_cost_price: Optional[float] = Field(default=None, gt=0)
+    custom_selling_price: Optional[float] = Field(default=None, gt=0)
+    moq: float = Field(default=1.0, gt=0)
+    lead_time_days: int = Field(default=2, ge=1, le=30)
+    reorder_point: Optional[float] = Field(default=None, ge=0)
+    supplier_name: Optional[str] = Field(default=None, max_length=120)
+
+
+class InventoryTxIn(BaseModel):
+    product_id: int
+    tx_type: Literal["opening_stock", "sale", "purchase", "adjustment"]
+    qty: float = Field(gt=0)
+    unit_price: Optional[float] = Field(default=None, gt=0)
+    note: Optional[str] = Field(default=None, max_length=255)
+    occurred_on: Optional[date] = None
+
+
+class InventoryItemOut(BaseModel):
+    product_id: int
+    name: str
+    unit: str
+    category: str
+    aliases: list[str]
+    current_stock: float
+    cost_price: Optional[float] = None
+    selling_price: Optional[float] = None
+    price_source: Literal["user_entered", "catalog_verified", "missing"]
+    moq: float
+    lead_time_days: int
+    reorder_point: Optional[float] = None
+    supplier_name: Optional[str] = None
+    sales_tx_count: int = 0
+    invoice_count: int = 0
+    updated_at: Optional[datetime] = None
+
+
+class InventoryTxOut(BaseModel):
+    id: int
+    product_id: int
+    product_name: str
+    unit: str
+    tx_type: str
+    qty: float
+    unit_price: Optional[float] = None
+    note: Optional[str] = None
+    occurred_on: date
+
+
+class InventoryResponseOut(BaseModel):
+    onboarding: dict[str, bool]
+    items: list[InventoryItemOut]
+    recent_transactions: list[InventoryTxOut]
 
 
 class SuggestionOut(BaseModel):
@@ -84,6 +182,7 @@ class VoiceItemOut(BaseModel):
     action: Literal["add", "remove", "finished"] = "add"
     needs_check: bool = False
     why: Optional[str] = None
+    clarification_question: Optional[str] = None
 
 
 class VoiceOut(BaseModel):
@@ -140,7 +239,7 @@ class InvoiceUploadOut(BaseModel):
     errors: list[str]
 
 
-# --- Phase 1 Intelligence Schemas ---
+# --- Forecasting & Stock Health Schemas ---
 
 
 class ModelBacktestScoreOut(BaseModel):
@@ -166,8 +265,10 @@ class ProductForecastOut(BaseModel):
     product_name: str
     unit: str
     data_points: int
+    data_source: Literal["recorded_sales", "purchase_inferred", "none"] = "none"
+    is_preliminary: bool = True
     is_estimate: bool
-    confidence: Literal["high", "medium", "low"]
+    confidence: Literal["high", "medium", "low", "unavailable"]
     missing_info: list[str] = Field(default_factory=list)
     selected_model: str
     baseline_model: str = "four_week_avg"
@@ -185,8 +286,9 @@ class StockHealthItemOut(BaseModel):
     name: str
     unit: str
     category: str
-    cost_price: float
-    selling_price: float
+    cost_price: Optional[float] = None
+    selling_price: Optional[float] = None
+    price_source: Literal["user_entered", "catalog_verified", "missing"] = "missing"
     moq: float
     distributor_stock: float
     lead_time_days: int
@@ -199,11 +301,13 @@ class StockHealthItemOut(BaseModel):
     safety_stock: float
     days_until_stockout: Optional[float] = None
     estimated_stockout_date: Optional[date] = None
-    stockout_probability: float
-    risk_level: Literal["critical", "high", "medium", "low"]
-    status: Literal["critical", "low_stock", "healthy", "overstocked"]
+    stockout_probability: Optional[float] = None
+    risk_level: Literal["critical", "high", "medium", "low", "insufficient_data"]
+    status: Literal["critical", "low_stock", "healthy", "overstocked", "insufficient_data"]
     recommended_qty: int
-    confidence: Literal["high", "medium", "low"]
+    confidence: Literal["high", "medium", "low", "unavailable"]
+    data_source: Literal["recorded_sales", "purchase_inferred", "opening_stock_only", "none"] = "none"
+    is_preliminary: bool = True
     is_estimate: bool
     reason: str
     missing_info: list[str] = Field(default_factory=list)
@@ -216,12 +320,14 @@ class StockHealthSummaryOut(BaseModel):
     low_stock_count: int
     healthy_count: int
     overstocked_count: int
+    insufficient_data_count: int = 0
     stockout_within_3d: int
     stockout_within_7d: int
     pending_orders_count: int
     expected_deliveries_count: int
-    estimated_inventory_value: float
-    health_score: int
+    estimated_inventory_value: Optional[float] = None
+    unpriced_products_count: int = 0
+    health_score: Optional[int] = None
 
 
 class StockHealthResponseOut(BaseModel):
@@ -242,11 +348,12 @@ class SmartCashItemOut(BaseModel):
     qty: float
     recommended_qty: float
     unit_cost: float
-    selling_price: float
+    selling_price: Optional[float] = None
+    price_source: Literal["user_entered", "catalog_verified"] = "user_entered"
     line_cost: float
-    estimated_profit: float
+    estimated_profit: Optional[float] = None
     urgency_score: float
-    status: Literal["critical", "low_stock", "healthy", "overstocked"]
+    status: str
     priority_rank: int
     reason: str
 
@@ -256,7 +363,7 @@ class SmartCashExcludedOut(BaseModel):
     name: str
     unit: str
     needed_qty: float
-    min_cost_required: float
+    min_cost_required: Optional[float] = None
     reason: str
 
 
@@ -266,7 +373,7 @@ class SmartCashScenarioOut(BaseModel):
     budget: float
     total_cost: float
     remaining_budget: float
-    total_estimated_profit: float
+    total_estimated_profit: Optional[float] = None
     selected_items: list[SmartCashItemOut]
     excluded_items: list[SmartCashExcludedOut]
 
@@ -292,7 +399,7 @@ class ProductInsightOut(BaseModel):
     consequence_if_skipped: str
     demand_trend: str
     trend_pct: float
-    confidence: Literal["high", "medium", "low"]
+    confidence: str
     missing_info: list[str]
     mode: Literal["ai", "deterministic"]
     explanation: str
@@ -303,9 +410,6 @@ class InsightExplainOut(BaseModel):
     mode: Literal["ai", "deterministic"]
     language: Literal["en", "hinglish", "hi"]
     insights: list[ProductInsightOut]
-
-
-# --- Phase 2 Differentiation Schemas ---
 
 
 class AnomalyAlertOut(BaseModel):
@@ -403,4 +507,3 @@ class WhatIfSimulationOut(BaseModel):
     simulated: WhatIfScenarioSnapshotOut
     items: list[SimulatedProductOut]
     simulated_smartcash: SmartCashScenarioOut
-

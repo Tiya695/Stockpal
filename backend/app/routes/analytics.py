@@ -7,6 +7,7 @@ from app.models import Product, Shop, User
 from app.schemas import AnomaliesResponseOut, ProductForecastOut, StockHealthResponseOut
 from app.services.anomaly import detect_anomalies_for_shop
 from app.services.forecast import compute_product_forecast
+from app.services.product_discovery import shop_can_use_product
 from app.services.stock_health import compute_stock_health_for_shop
 
 router = APIRouter(tags=["analytics"])
@@ -41,7 +42,7 @@ def get_product_forecast(
 ):
     _, shop = shop_ctx
     product = db.query(Product).filter(Product.id == product_id).first()
-    if product is None:
+    if not shop_can_use_product(db, shop.id, product):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Product not found",

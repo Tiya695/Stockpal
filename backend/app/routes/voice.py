@@ -13,6 +13,7 @@ from app.deps import get_current_user
 from app.models import Product, Shop, User, VoiceNote
 from app.schemas import VoiceOut, VoiceTextIn
 from app.security import rate_limiter
+from app.services.product_discovery import accessible_products_filter
 from app.services.voice_parser import parse_order_basic, validate_order_items
 
 router = APIRouter(tags=["voice"])
@@ -67,7 +68,13 @@ async def process_voice(
                 detail="Text cannot be empty",
             )
 
-    db_products = db.query(Product).order_by(Product.id.asc()).all()
+    shop = db.query(Shop).filter(Shop.user_id == current_user.id).first()
+    db_products = (
+        db.query(Product)
+        .filter(accessible_products_filter(db, shop.id if shop is not None else None))
+        .order_by(Product.id.asc())
+        .all()
+    )
     products_dicts = [
         {
             "id": p.id,
@@ -89,7 +96,6 @@ async def process_voice(
 
     items = validate_order_items(raw_items, products_dicts, transcript)
 
-    shop = db.query(Shop).filter(Shop.user_id == current_user.id).first()
     voice_note = VoiceNote(
         user_id=current_user.id,
         shop_id=shop.id if shop else None,

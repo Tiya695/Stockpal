@@ -14,6 +14,7 @@ from app.routes import (
     auth,
     distributor,
     insights,
+    inventory,
     invoices,
     orders,
     products,
@@ -45,7 +46,7 @@ def create_app() -> FastAPI:
         CORSMiddleware,
         allow_origins=settings.allowed_origins,
         allow_credentials=True,
-        allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
         allow_headers=["Authorization", "Content-Type"],
     )
 
@@ -83,6 +84,7 @@ def create_app() -> FastAPI:
 
     app.include_router(auth.router)
     app.include_router(products.router)
+    app.include_router(inventory.router)
     app.include_router(voice.router)
     app.include_router(orders.router)
     app.include_router(invoices.router)

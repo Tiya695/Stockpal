@@ -62,11 +62,15 @@ class Product(Base):
     category: Mapped[str] = mapped_column(String(40), nullable=False, default="staple")
     aliases: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
     max_sensible_qty: Mapped[float] = mapped_column(Float, nullable=False, default=100.0)
-    cost_price: Mapped[float] = mapped_column(Float, nullable=False, default=50.0)
-    selling_price: Mapped[float] = mapped_column(Float, nullable=False, default=60.0)
+    cost_price: Mapped[float | None] = mapped_column(Float, nullable=True)
+    selling_price: Mapped[float | None] = mapped_column(Float, nullable=True)
     moq: Mapped[float] = mapped_column(Float, nullable=False, default=1.0)
     distributor_stock: Mapped[float] = mapped_column(Float, nullable=False, default=500.0)
     lead_time_days: Mapped[int] = mapped_column(Integer, nullable=False, default=2)
+    is_verified_price: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_by_shop_id: Mapped[int | None] = mapped_column(
+        ForeignKey("shops.id"), nullable=True, index=True
+    )
 
 
 class ShopInventory(Base):
@@ -77,7 +81,30 @@ class ShopInventory(Base):
     shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"), index=True, nullable=False)
     product_id: Mapped[int] = mapped_column(ForeignKey("products.id"), index=True, nullable=False)
     current_stock: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    custom_cost_price: Mapped[float | None] = mapped_column(Float, nullable=True)
+    custom_selling_price: Mapped[float | None] = mapped_column(Float, nullable=True)
+    moq: Mapped[float] = mapped_column(Float, nullable=False, default=1.0)
+    lead_time_days: Mapped[int] = mapped_column(Integer, nullable=False, default=2)
+    reorder_point: Mapped[float | None] = mapped_column(Float, nullable=True)
+    price_verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    supplier_name: Mapped[str | None] = mapped_column(String(120), nullable=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+class InventoryTransaction(Base):
+    __tablename__ = "inventory_transactions"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    shop_id: Mapped[int] = mapped_column(ForeignKey("shops.id"), index=True, nullable=False)
+    product_id: Mapped[int] = mapped_column(ForeignKey("products.id"), index=True, nullable=False)
+    tx_type: Mapped[str] = mapped_column(
+        String(30), nullable=False
+    )  # opening_stock | sale | purchase | adjustment
+    qty: Mapped[float] = mapped_column(Float, nullable=False)
+    unit_price: Mapped[float | None] = mapped_column(Float, nullable=True)
+    note: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    occurred_on: Mapped[date] = mapped_column(Date, index=True, nullable=False, default=date.today)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
 class Invoice(Base):

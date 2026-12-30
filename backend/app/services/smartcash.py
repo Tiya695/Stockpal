@@ -28,13 +28,13 @@ def _priority_score(item: StockHealthItemOut) -> float:
         if item.status == "low_stock"
         else 1.0
     )
-    urgency += item.stockout_probability * 3.0
+    urgency += (item.stockout_probability or 0.0) * 3.0
     if item.days_until_stockout is not None:
         urgency += max(0.0, 10.0 - item.days_until_stockout) * 0.35
 
     margin_ratio = (
         (item.selling_price - item.cost_price) / item.cost_price
-        if item.cost_price > 0
+        if item.cost_price and item.selling_price and item.cost_price > 0 and item.selling_price > item.cost_price
         else 0.0
     )
     demand_factor = min(3.0, item.avg_daily_consumption * 0.25)
@@ -51,7 +51,7 @@ def _filter_candidates_for_scenario(
             for i in actionable
             if i.status == "critical"
             or (i.days_until_stockout is not None and i.days_until_stockout <= 3.0)
-            or i.stockout_probability >= 0.70
+            or (i.stockout_probability is not None and i.stockout_probability >= 0.70)
         ]
     if scenario == "balanced":
         return [
@@ -68,11 +68,8 @@ def optimise_scenario_items(
     scenario: str,
 ) -> SmartCashScenarioOut:
     """
-    Deterministic budget-constrained optimisation:
-    1. Respects MOQ, distributor_stock, and non-negative quantities.
-    2. Strictly enforces total_cost <= budget.
-    3. Pass 1 secures MOQ for highest-priority items that fit;
-       Pass 2 expands selected items up to target_qty weighted by urgency & profit per rupee.
+    Deterministic budget-constrained optimisation using verified real prices only.
+    Never invents missing prices and strictly enforces total_cost <= budget.
     """
     budget = round(float(budget), 2)
     candidates = _filter_candidates_for_scenario(items, scenario)
@@ -86,26 +83,29 @@ def optimise_scenario_items(
     excluded: list[SmartCashExcludedOut] = []
     spent = 0.0
 
-    # Pass 1: Allocate MOQ (or up to target_qty if target < moq) for highest-priority affordable items
-    for rank_idx, item in enumerate(ranked, start=1):
-        unit_cost = round(float(item.cost_price), 2)
-        selling_price = round(float(item.selling_price), 2)
-        dist_avail = max(0.0, float(item.distributor_stock))
-        needed_qty = float(item.recommended_qty)
-        moq = max(1.0, float(item.moq))
-
-        if unit_cost <= 0:
+    for item in ranked:
+        if item.cost_price is None or item.cost_price <= 0 or item.price_source == "missing":
             excluded.append(
                 SmartCashExcludedOut(
                     product_id=item.product_id,
                     name=item.name,
                     unit=item.unit,
-                    needed_qty=needed_qty,
-                    min_cost_required=0.0,
-                    reason="Missing valid cost price",
+                    needed_qty=float(item.recommended_qty),
+                    min_cost_required=None,
+                    reason="Price missing — enter unit cost in Inventory to include in SmartCash",
                 )
             )
             continue
+
+        unit_cost = round(float(item.cost_price), 2)
+        selling_price = (
+            round(float(item.selling_price), 2)
+            if item.selling_price is not None and item.selling_price > 0
+            else None
+        )
+        dist_avail = max(0.0, float(item.distributor_stock))
+        needed_qty = float(item.recommended_qty)
+        moq = max(1.0, float(item.moq))
 
         if dist_avail < 1.0:
             excluded.append(
@@ -147,7 +147,6 @@ def optimise_scenario_items(
                 "unit_cost": unit_cost,
                 "selling_price": selling_price,
                 "score": _priority_score(item),
-                "rank": rank_idx,
             }
         else:
             excluded.append(
@@ -164,7 +163,6 @@ def optimise_scenario_items(
                 )
             )
 
-    # Pass 2: Incrementally top up selected items toward target_qty by urgency+value per rupee
     while True:
         remaining = round(budget - spent, 2)
         best_pid = None
@@ -176,8 +174,10 @@ def optimise_scenario_items(
             unit_cost = entry["unit_cost"]
             if unit_cost > remaining:
                 continue
-            # Urgency + profit per rupee ratio
-            profit_per_rupee = max(0.0, entry["selling_price"] - unit_cost) / unit_cost
+            sp = entry["selling_price"]
+            profit_per_rupee = (
+                max(0.0, sp - unit_cost) / unit_cost if sp is not None else 0.0
+            )
             gain = entry["score"] / max(1.0, unit_cost * 0.05) + profit_per_rupee
             if gain > best_gain:
                 best_gain = gain
@@ -192,13 +192,20 @@ def optimise_scenario_items(
 
     selected_items: list[SmartCashItemOut] = []
     total_profit = 0.0
+    any_profit_known = False
     ordered_entries = sorted(selected_map.values(), key=lambda e: (-e["score"], e["item"].product_id))
+
     for display_rank, entry in enumerate(ordered_entries, start=1):
         item = entry["item"]
         qty = float(entry["qty"])
         line_cost = round(qty * entry["unit_cost"], 2)
-        est_profit = round(qty * max(0.0, entry["selling_price"] - entry["unit_cost"]), 2)
-        total_profit = round(total_profit + est_profit, 2)
+        sp = entry["selling_price"]
+        if sp is not None:
+            est_profit: float | None = round(qty * max(0.0, sp - entry["unit_cost"]), 2)
+            total_profit = round(total_profit + est_profit, 2)
+            any_profit_known = True
+        else:
+            est_profit = None
 
         cap_note = ""
         if qty < item.recommended_qty:
@@ -207,10 +214,15 @@ def optimise_scenario_items(
             else:
                 cap_note = f" (trimmed from {item.recommended_qty} {item.unit} to fit budget)"
 
+        risk_txt = (
+            f"{int(round(item.stockout_probability * 100))}% stockout risk"
+            if item.stockout_probability is not None
+            else "needs restock"
+        )
+        profit_txt = f", est. profit ₹{est_profit:.0f}" if est_profit is not None else ""
         reason = (
             f"Priority #{display_rank}: {item.status.replace('_', ' ')} "
-            f"({int(round(item.stockout_probability * 100))}% stockout risk), "
-            f"est. profit ₹{est_profit:.0f}{cap_note}."
+            f"({risk_txt}){profit_txt}{cap_note}."
         )
         selected_items.append(
             SmartCashItemOut(
@@ -220,7 +232,8 @@ def optimise_scenario_items(
                 qty=qty,
                 recommended_qty=float(item.recommended_qty),
                 unit_cost=entry["unit_cost"],
-                selling_price=entry["selling_price"],
+                selling_price=sp,
+                price_source=item.price_source if item.price_source != "missing" else "user_entered",
                 line_cost=line_cost,
                 estimated_profit=est_profit,
                 urgency_score=entry["score"],
@@ -237,7 +250,7 @@ def optimise_scenario_items(
         budget=budget,
         total_cost=round(spent, 2),
         remaining_budget=remaining_budget,
-        total_estimated_profit=total_profit,
+        total_estimated_profit=total_profit if any_profit_known else None,
         selected_items=selected_items,
         excluded_items=excluded,
     )

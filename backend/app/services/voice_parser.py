@@ -150,6 +150,9 @@ _ORDER_VERBS = (
     "bhej do",
     "daalo",
     "dal do",
+    "karo",
+    "kar do",
+    "kijiye",
     "chahiye",
     "chaiye",
     "laao",
@@ -161,6 +164,7 @@ _ORDER_VERBS = (
     "भेजो",
     "भेज दो",
     "डालो",
+    "करो",
     "चाहिए",
     "लाओ",
     "लिखो",
@@ -168,11 +172,12 @@ _ORDER_VERBS = (
 
 _VAGUE_NOUNS = ("packet", "pack", "cheez", "item", "samaaan", "samaan", "wala", "woh", "ye")
 _NOISE_STOPWORDS = {
-    "bhejo", "bhej", "daalo", "dal", "chahiye", "chaiye", "laao", "likho",
+    "bhejo", "bhej", "daalo", "dal", "karo", "kijiye", "chahiye", "chaiye", "laao", "likho",
     "order", "add", "send", "need", "remove", "cancel", "hatao", "mat", "nahi",
     "khatam", "finished", "please", "bhaiya", "hello", "haan", "zara", "kilo",
     "kilogram", "gram", "grams", "litre", "liter", "packet", "pack", "bundle",
     "gaddi", "bori", "wala", "woh", "ye", "aur", "and", "bhi", "raha", "hai",
+    "ke", "ka", "ki", "ko", "mein", "se",
 }
 
 
@@ -271,10 +276,12 @@ def _is_injection_clause(clause_lower: str) -> bool:
 
 
 def _strip_noise_for_heard(clause: str) -> str:
+    # Remove numbers + units + filler verbs/postpositions so unknown regional name stays clean
+    cleaned = _QTY_UNIT_RE.sub(" ", clause)
     cleaned = re.sub(
-        r"\b(bhejo|bhej do|daalo|dal do|chahiye|chaiye|add|send|order|please)\b",
-        "",
-        clause,
+        r"\b(bhejo|bhej|do|daalo|dal|karo|kijiye|chahiye|chaiye|add|send|order|please|bhaiya|zara|ke|ka|ki|ko|aur|and|bhi)\b",
+        " ",
+        cleaned,
         flags=re.IGNORECASE,
     )
     cleaned = re.sub(r"\s+", " ", cleaned).strip(" ,.-")
@@ -400,7 +407,10 @@ def validate_order_items(
                     unit=unit,
                     action=action,
                     needs_check=True,
-                    why="Unknown item: please check",
+                    why="This product is not in your inventory yet",
+                    clarification_question=(
+                        f"'{heard}' was not found in your catalog. Search regional matches or add it manually?"
+                    ),
                 )
             )
             continue
@@ -449,6 +459,7 @@ def validate_order_items(
                         action="add",
                         needs_check=True,
                         why="Quantity missing: please check",
+                        clarification_question=f"How many {unit} of {product['name']} do you want to add?",
                     )
                 )
             elif qty > max_qty:
@@ -461,6 +472,7 @@ def validate_order_items(
                         action="add",
                         needs_check=True,
                         why="Unusual quantity: please check",
+                        clarification_question=f"Did you mean {qty:g} {unit} of {product['name']}? Please confirm.",
                     )
                 )
             else:

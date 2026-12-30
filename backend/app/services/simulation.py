@@ -39,7 +39,7 @@ def _classify_simulated_item(
         prob = round(min(0.99, max(0.01, 0.5 * (1.0 + math.erf(z / math.sqrt(2.0))))), 3)
     else:
         days_left = None
-        prob = item.stockout_probability
+        prob = item.stockout_probability or 0.0
 
     if sim_stock <= 0.0 or (days_left is not None and days_left <= sim_lead) or prob >= 0.70:
         status = "critical"
@@ -93,7 +93,12 @@ def run_what_if_simulation(
     baseline_items = health.items
     baseline_plan = optimise_scenario_items(baseline_items, budget=params.budget, scenario="balanced")
     baseline_total_req_cost = round(
-        sum(i.recommended_qty * i.cost_price for i in baseline_items if i.recommended_qty > 0), 2
+        sum(
+            i.recommended_qty * (i.cost_price or 0.0)
+            for i in baseline_items
+            if i.recommended_qty > 0 and i.cost_price is not None
+        ),
+        2,
     )
 
     unavail_set = set(params.unavailable_product_ids)
@@ -135,7 +140,12 @@ def run_what_if_simulation(
 
     sim_plan = optimise_scenario_items(simulated_items, budget=params.budget, scenario="balanced")
     sim_total_req_cost = round(
-        sum(i.recommended_qty * i.cost_price for i in simulated_items if i.recommended_qty > 0), 2
+        sum(
+            i.recommended_qty * (i.cost_price or 0.0)
+            for i in simulated_items
+            if i.recommended_qty > 0 and i.cost_price is not None
+        ),
+        2,
     )
 
     baseline_snap = WhatIfScenarioSnapshotOut(

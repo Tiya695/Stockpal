@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Download, LogOut, Server, ShieldCheck, Smartphone, Store, User } from "lucide-react";
-import { API_BASE_URL, USE_MOCK, logout } from "../api";
+import { Download, LogOut, Server, ShieldCheck, Smartphone, Store } from "lucide-react";
+import { API_BASE_URL, logout } from "../api";
 import ErrorBanner from "../components/ErrorBanner";
 
 export default function ProfilePage({ user, installPrompt, onClearInstallPrompt, onLoggedOut }) {
@@ -41,7 +41,7 @@ export default function ProfilePage({ user, installPrompt, onClearInstallPrompt,
 
       <ErrorBanner message={error} onDismiss={() => setError("")} />
 
-      <div className="stockpal-shadow rounded-[22px] border border-[#4C1526]/12 bg-white p-6 space-y-4">
+      <div className="rounded-[22px] border border-[#4C1526]/12 bg-white p-6 shadow-2xs space-y-4">
         <div className="flex items-center gap-3.5">
           <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#4C1526] text-xl font-extrabold text-[#E8B25A]">
             {(user?.name || "SP").slice(0, 2).toUpperCase()}
@@ -68,14 +68,12 @@ export default function ProfilePage({ user, installPrompt, onClearInstallPrompt,
               <Server className="h-4 w-4" />
               <span>API Connection</span>
             </div>
-            <p className="mt-1 text-base font-extrabold text-[#4C1526]">
-              {USE_MOCK ? "Mock Mode" : API_BASE_URL}
-            </p>
+            <p className="mt-1 text-base font-extrabold text-[#4C1526]">{API_BASE_URL}</p>
           </div>
         </div>
       </div>
 
-      <div className="stockpal-shadow rounded-[22px] border border-[#4C1526]/12 bg-white p-6 space-y-3">
+      <div className="rounded-[22px] border border-[#4C1526]/12 bg-white p-6 shadow-2xs space-y-3">
         <div className="flex items-center gap-2 text-lg font-extrabold text-[#4C1526]">
           <Smartphone className="h-5 w-5" />
           <span>Install as App (PWA)</span>
@@ -96,15 +94,14 @@ export default function ProfilePage({ user, installPrompt, onClearInstallPrompt,
         )}
       </div>
 
-      <div className="stockpal-shadow rounded-[22px] border border-[#4C1526]/12 bg-white p-6 space-y-3">
+      <div className="rounded-[22px] border border-[#4C1526]/12 bg-white p-6 shadow-2xs space-y-2">
         <div className="flex items-center gap-2 text-base font-bold text-[#4C1526]">
           <ShieldCheck className="h-5 w-5" />
-          <span>Prototype Transparency</span>
+          <span>Data & Forecast Transparency</span>
         </div>
         <p className="text-sm text-[#6B4A54]">
-          WhatsApp messaging is simulated inside this web app, invoices use synthetic data, and
-          reorder suggestions use a 4-week rolling average rule. Nothing is ordered until you
-          confirm.
+          All shop inventory, prices, sales logs, and uploaded invoices are stored in your account
+          and isolated from other shops. Nothing is ordered until you confirm.
         </p>
       </div>
 

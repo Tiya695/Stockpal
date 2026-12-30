@@ -140,8 +140,9 @@ def _ensure_products(db: Session, data_dir: Path) -> dict[str, Product]:
                 category=entry.get("category", "staple"),
                 aliases=entry["aliases"],
                 max_sensible_qty=entry.get("max_sensible_qty", 100.0),
-                cost_price=entry.get("cost_price", 50.0),
-                selling_price=entry.get("selling_price", 60.0),
+                cost_price=entry.get("cost_price"),
+                selling_price=entry.get("selling_price"),
+                is_verified_price=entry.get("cost_price") is not None,
                 moq=entry.get("moq", 1.0),
                 distributor_stock=entry.get("distributor_stock", 500.0),
                 lead_time_days=entry.get("lead_time_days", 2),
@@ -155,6 +156,8 @@ def _ensure_products(db: Session, data_dir: Path) -> dict[str, Product]:
             existing.max_sensible_qty = entry.get("max_sensible_qty", existing.max_sensible_qty)
             existing.cost_price = entry.get("cost_price", existing.cost_price)
             existing.selling_price = entry.get("selling_price", existing.selling_price)
+            if existing.cost_price is not None:
+                existing.is_verified_price = True
             existing.moq = entry.get("moq", existing.moq)
             existing.distributor_stock = entry.get("distributor_stock", existing.distributor_stock)
             existing.lead_time_days = entry.get("lead_time_days", existing.lead_time_days)

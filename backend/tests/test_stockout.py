@@ -30,9 +30,9 @@ def test_stockout_risk_tiers_and_finished_override(db_session):
     shop = Shop(user_id=user.id, name="Tier Kirana", phone="9222222220")
     session.add(shop)
 
-    p_crit = Product(name="Crit Rice", unit="kg", cost_price=50, selling_price=60, lead_time_days=2)
-    p_over = Product(name="Over Salt", unit="kg", cost_price=20, selling_price=25, lead_time_days=2)
-    p_fin = Product(name="Fin Sugar", unit="kg", cost_price=40, selling_price=48, lead_time_days=2)
+    p_crit = Product(name="Crit Rice", unit="kg", cost_price=50, selling_price=60, is_verified_price=True, lead_time_days=2)
+    p_over = Product(name="Over Salt", unit="kg", cost_price=20, selling_price=25, is_verified_price=True, lead_time_days=2)
+    p_fin = Product(name="Fin Sugar", unit="kg", cost_price=40, selling_price=48, is_verified_price=True, lead_time_days=2)
     session.add_all([p_crit, p_over, p_fin])
     session.flush()
 

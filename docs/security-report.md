@@ -1,6 +1,6 @@
 # StockPal Security Testing Report
 
-Automated security verification executed in `backend/tests/test_auth.py`, `backend/tests/test_orders_and_invoices.py`, `backend/tests/test_voice_and_appendix_a.py`, `backend/tests/test_stockout.py`, `backend/tests/test_anomalies_and_collective.py`, and `backend/tests/test_security_and_integration.py`.
+Automated security verification executed in `backend/tests/test_auth.py`, `backend/tests/test_orders_and_invoices.py`, `backend/tests/test_voice_and_appendix_a.py`, `backend/tests/test_stockout.py`, `backend/tests/test_anomalies_and_collective.py`, `backend/tests/test_security_and_integration.py`, and `backend/tests/test_refinement_real_data.py` (`56 passed, 0 failed`).
 
 | Control / Threat | Verification | Outcome |
 |---|---|---|
@@ -9,7 +9,7 @@ Automated security verification executed in `backend/tests/test_auth.py`, `backe
 | Invalid login attempts | Wrong password vs wrong phone return identical error | **PASS** (`401`, no enumeration) |
 | Login / signup / forgot rate limiting | 11th login in 5 min window; 21st `/voice` in 1 min | **PASS** (`429`) |
 | Password reset expiry, reuse, 5-try cap | Expired code, reused code, 5 wrong tries, demo account reset | **PASS** (`400` / `403`) |
-| Cross-shop data isolation | Empty shop vs seeded shop on `/orders` & `/analytics/stock-health` | **PASS** (strict `shop_id` scoping) |
+| Cross-shop data isolation | Empty shop vs seeded shop on `/orders`, `/analytics/stock-health`, `/inventory`, regional product prices, and `/forecast/{id}` | **PASS** (strict `shop_id` & `ShopInventory` scoping) |
 | Shop / distributor role separation | Shop calling `/distributor/collective-demand`; distributor calling `/smartcash/optimise`, `/analytics/anomalies`, `/forecast/{id}` | **PASS** (`403`) |
 | SQL injection | Malicious payload in `/auth/login` phone field | **PASS** (`401`/`422`, SQLAlchemy parameterized queries) |
 | Malicious / invalid CSV upload | Formula injection & HTML `<script>` rows in `/invoices` | **PASS** (`0` added, row-level errors returned) |

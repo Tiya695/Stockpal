@@ -4,7 +4,14 @@ from datetime import date, timedelta
 
 from sqlalchemy.orm import Session
 
-from app.models import ForecastHistory, Invoice, InvoiceLine, Product, VoiceNote
+from app.models import (
+    ForecastHistory,
+    InventoryTransaction,
+    Invoice,
+    InvoiceLine,
+    Product,
+    VoiceNote,
+)
 from app.schemas import (
     HistoryPointOut,
     HorizonForecastOut,
@@ -117,11 +124,10 @@ def compute_suggestions_for_shop(
     return suggestions
 
 
-# --- Phase 1 Multi-Model Forecasting & Backtesting Engine ---
+# --- Multi-Model Forecasting & Backtesting Engine ---
 
 
 def _winsorize_series(values: list[float]) -> list[float]:
-    """Cap extreme isolated spikes using IQR bounds while keeping >= 5 observations."""
     if len(values) < 5:
         return list(values)
     sorted_vals = sorted(values)
@@ -177,7 +183,6 @@ def _predict_damped_trend(history: list[float]) -> float:
         return mean_y
     slope = sum((x - mean_x) * (y - mean_y) for x, y in zip(xs, history)) / denom
     intercept = mean_y - slope * mean_x
-    # Damped one-step projection to prevent unrealistic runaway
     raw_next = intercept + slope * (n - 1 + 0.65)
     return max(0.0, raw_next)
 
@@ -196,10 +201,6 @@ def _compute_error_metrics(actuals: list[float], preds: list[float]) -> tuple[fl
 
 
 def backtest_weekly_models(weekly_series: list[float]) -> tuple[str, list[ModelBacktestScoreOut]]:
-    """
-    Walk-forward time-split evaluation across deterministic models.
-    Starts evaluating once >= 3 prior weekly points are available.
-    """
     clean_series = _winsorize_series(weekly_series)
 
     candidates: list[tuple[str, callable]] = [
@@ -220,7 +221,6 @@ def backtest_weekly_models(weekly_series: list[float]) -> tuple[str, list[ModelB
                     model=name, mae=0.0, rmse=0.0, wape=0.0, weekly_prediction=pred
                 )
             )
-        # Fallback order when insufficient history for walk-forward error
         default_name = "weighted_moving_average" if len(clean_series) >= 2 else "four_week_avg"
         return default_name, scores
 
@@ -251,7 +251,6 @@ def backtest_weekly_models(weekly_series: list[float]) -> tuple[str, list[ModelB
 def build_weekly_buckets(
     date_qtys: dict[date, float], as_of_date: date
 ) -> tuple[list[tuple[date, float]], list[float]]:
-    """Group sparse invoice dates into ordered chronological weekly totals."""
     if not date_qtys:
         return [], []
     ordered_dates = sorted(date_qtys.keys())
@@ -260,7 +259,6 @@ def build_weekly_buckets(
     total_weeks = min(total_weeks, 26)
 
     week_totals: list[tuple[date, float]] = []
-    # Align buckets ending on as_of_date
     for w_offset in range(total_weeks - 1, -1, -1):
         bucket_end = as_of_date - timedelta(days=w_offset * 7)
         bucket_start = bucket_end - timedelta(days=6)
@@ -269,10 +267,8 @@ def build_weekly_buckets(
         )
         week_totals.append((bucket_end, round(qty, 2)))
 
-    # Keep non-empty span from first active week so leading zero-padding doesn't distort averages
     first_nonzero = next((i for i, (_, q) in enumerate(week_totals) if q > 0), 0)
     trimmed = week_totals[first_nonzero:]
-    # Preserve genuine zero-demand gaps after first purchase, but cap long silent runs
     return trimmed, [q for _, q in trimmed]
 
 
@@ -284,7 +280,21 @@ def compute_product_forecast(
     persist_history: bool = False,
 ) -> ProductForecastOut:
     today = as_of_date or date.today()
-    rows = (
+
+    # Correction 1: Prefer actual recorded sales transactions; only use purchase invoices as fallback proxy
+    sale_rows = (
+        db.query(InventoryTransaction.occurred_on, InventoryTransaction.qty)
+        .filter(
+            InventoryTransaction.shop_id == shop_id,
+            InventoryTransaction.product_id == product.id,
+            InventoryTransaction.tx_type == "sale",
+            InventoryTransaction.occurred_on <= today,
+        )
+        .order_by(InventoryTransaction.occurred_on.asc())
+        .all()
+    )
+
+    invoice_rows = (
         db.query(Invoice.invoice_date, InvoiceLine.qty)
         .join(InvoiceLine, InvoiceLine.invoice_id == Invoice.id)
         .filter(
@@ -296,23 +306,40 @@ def compute_product_forecast(
         .all()
     )
 
-    date_qtys: dict[date, float] = defaultdict(float)
-    for inv_date, qty in rows:
-        date_qtys[inv_date] += float(qty)
+    sale_dates: dict[date, float] = defaultdict(float)
+    for d, q in sale_rows:
+        sale_dates[d] += float(q)
+    _, sale_weekly = build_weekly_buckets(sale_dates, today)
+    sale_points = sum(1 for v in sale_weekly if v > 0)
 
-    buckets, weekly_values = build_weekly_buckets(date_qtys, today)
+    inv_dates: dict[date, float] = defaultdict(float)
+    for d, q in invoice_rows:
+        inv_dates[d] += float(q)
+
+    if sale_points >= 2:
+        data_source = "recorded_sales"
+        buckets, weekly_values = build_weekly_buckets(sale_dates, today)
+    elif inv_dates:
+        data_source = "purchase_inferred"
+        buckets, weekly_values = build_weekly_buckets(inv_dates, today)
+    else:
+        data_source = "none"
+        buckets, weekly_values = [], []
+
     non_zero_points = sum(1 for v in weekly_values if v > 0)
     missing_info: list[str] = []
 
     if non_zero_points == 0:
-        missing_info.append("No historical invoice records for this product")
+        missing_info.append("No recorded sales or purchase invoices for this product yet")
         return ProductForecastOut(
             product_id=product.id,
             product_name=product.name,
             unit=product.unit,
             data_points=0,
+            data_source="none",
+            is_preliminary=True,
             is_estimate=True,
-            confidence="low",
+            confidence="unavailable",
             missing_info=missing_info,
             selected_model="four_week_avg",
             trend_pct=0.0,
@@ -325,23 +352,32 @@ def compute_product_forecast(
             ],
             model_comparison=[],
             historical_series=[],
-            reason="No invoice history available yet for this product.",
+            reason="Forecast unavailable: record sales in Inventory or upload purchase invoices first.",
         )
 
-    if non_zero_points < 4:
+    if data_source == "purchase_inferred":
         missing_info.append(
-            f"Only {non_zero_points} week(s) of invoice history; at least 4 weeks recommended"
+            "Derived from purchase invoices (not direct POS sales); record sales in Inventory for higher accuracy"
         )
+    # Correction 2: 3–5 weeks is explicitly preliminary, not full high-confidence forecasting
+    if non_zero_points < 3:
+        missing_info.append(
+            f"Only {non_zero_points} week(s) of data; at least 6 weeks recommended for reliable forecasts"
+        )
+    elif non_zero_points < 6:
+        missing_info.append(
+            f"Preliminary estimate from {non_zero_points} weeks; >= 6 weeks recommended for full confidence"
+        )
+
     zero_gaps = sum(1 for v in weekly_values if v == 0)
     if zero_gaps > 0:
-        missing_info.append(f"{zero_gaps} week(s) had zero recorded invoices")
+        missing_info.append(f"{zero_gaps} week(s) had zero recorded activity")
 
     selected_model, scores = backtest_weekly_models(weekly_values)
     score_map = {s.model: s for s in scores}
     selected_score = score_map[selected_model]
     weekly_forecast = selected_score.weekly_prediction
 
-    # Compute real demand trend: recent 2-3 weeks vs earlier baseline
     if len(weekly_values) >= 6:
         recent = sum(weekly_values[-3:]) / 3.0
         prior = sum(weekly_values[:-3]) / len(weekly_values[:-3])
@@ -362,13 +398,15 @@ def compute_product_forecast(
     else:
         trend_direction = "stable"
 
-    is_estimate = non_zero_points < 4
-    if non_zero_points >= 8 and selected_score.wape <= 20.0:
-        confidence = "high"
-    elif non_zero_points >= 4:
-        confidence = "medium"
-    else:
+    is_preliminary = non_zero_points < 6
+    is_estimate = is_preliminary or data_source == "purchase_inferred"
+
+    if non_zero_points < 6:
         confidence = "low"
+    elif data_source == "recorded_sales" and selected_score.wape <= 20.0:
+        confidence = "high"
+    else:
+        confidence = "medium"
 
     daily_rate = weekly_forecast / 7.0
     horizons = [
@@ -377,10 +415,11 @@ def compute_product_forecast(
         HorizonForecastOut(horizon_days=14, predicted_qty=round(daily_rate * 14, 2)),
     ]
 
-    if is_estimate:
+    source_tag = "recorded sales" if data_source == "recorded_sales" else "purchase invoices"
+    if is_preliminary:
         reason = (
-            f"Estimated { _format_num(weekly_forecast) } {product.unit}/week from "
-            f"{non_zero_points} recorded delivery week(s) using {selected_model.replace('_', ' ')}."
+            f"Preliminary estimate ({_format_num(weekly_forecast)} {product.unit}/week) from "
+            f"{non_zero_points} week(s) of {source_tag}."
         )
     else:
         trend_note = (
@@ -389,7 +428,7 @@ def compute_product_forecast(
             else "Demand steady"
         )
         reason = (
-            f"{trend_note}; {selected_model.replace('_', ' ')} predicts "
+            f"{trend_note} ({source_tag}); {selected_model.replace('_', ' ')} predicts "
             f"{_format_num(weekly_forecast)} {product.unit}/week "
             f"(backtest WAPE {selected_score.wape:.1f}%)."
         )
@@ -415,6 +454,8 @@ def compute_product_forecast(
         product_name=product.name,
         unit=product.unit,
         data_points=non_zero_points,
+        data_source=data_source,
+        is_preliminary=is_preliminary,
         is_estimate=is_estimate,
         confidence=confidence,
         missing_info=missing_info,

@@ -19,10 +19,15 @@ const BADGE_MAP = {
     cls: "border-sky-300 bg-sky-100 text-sky-900",
     dot: "bg-sky-600",
   },
+  insufficient_data: {
+    label: "Needs history",
+    cls: "border-slate-300 bg-slate-100 text-slate-800",
+    dot: "bg-slate-500",
+  },
 };
 
 export default function StatusBadge({ status }) {
-  const cfg = BADGE_MAP[status] || BADGE_MAP.healthy;
+  const cfg = BADGE_MAP[status] || BADGE_MAP.insufficient_data;
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 text-xs font-extrabold uppercase tracking-wide ${cfg.cls}`}

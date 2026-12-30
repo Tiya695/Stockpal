@@ -6,14 +6,13 @@ import CsvUploadPage from "./pages/CsvUploadPage";
 import DistributorPage from "./pages/DistributorPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import HomePage from "./pages/HomePage";
-import InsightsPage from "./pages/InsightsPage";
+import InventoryPage from "./pages/InventoryPage";
 import LoginPage from "./pages/LoginPage";
 import OrdersPage from "./pages/OrdersPage";
 import PredictPage from "./pages/PredictPage";
 import ProfilePage from "./pages/ProfilePage";
 import ReviewPage from "./pages/ReviewPage";
 import SignupPage from "./pages/SignupPage";
-import SimulationPage from "./pages/SimulationPage";
 import SmartCashPage from "./pages/SmartCashPage";
 import SpeakPage from "./pages/SpeakPage";
 
@@ -176,7 +175,7 @@ export default function App() {
             qty: vi.qty,
             unit: vi.unit || "",
             needs_check: true,
-            why: vi.why || "Unknown item: please check",
+            why: vi.why || "This product is not in your inventory yet",
           });
         }
       }
@@ -274,23 +273,26 @@ export default function App() {
                 />
               }
             />
-            <Route path="/predict" element={<PredictPage />} />
             <Route
-              path="/smartcash"
-              element={
-                <SmartCashPage
-                  onReplaceDraftFromSmartCash={handleReplaceDraftFromSmartCash}
-                />
-              }
+              path="/inventory"
+              element={<InventoryPage onProductsChanged={setProducts} />}
             />
-            <Route path="/insights" element={<InsightsPage />} />
-            <Route path="/simulate" element={<SimulationPage />} />
             <Route
               path="/speak"
               element={
                 <SpeakPage
                   products={products}
                   onApplyVoiceItems={handleApplyVoiceItems}
+                  onProductsChanged={setProducts}
+                />
+              }
+            />
+            <Route path="/predict" element={<PredictPage />} />
+            <Route
+              path="/smartcash"
+              element={
+                <SmartCashPage
+                  onReplaceDraftFromSmartCash={handleReplaceDraftFromSmartCash}
                 />
               }
             />

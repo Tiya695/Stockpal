@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   AlertTriangle,
+  Boxes,
   CheckCircle2,
   IndianRupee,
   Minus,
@@ -77,15 +78,22 @@ export default function SmartCashPage({ onReplaceDraftFromSmartCash }) {
       .toFixed(2)
   );
   const remainingBudget = Number((numericBudget - totalCost).toFixed(2));
-  const totalProfit = Number(
-    editableItems
-      .reduce(
-        (sum, item) =>
-          sum + Number(item.qty) * Math.max(0, Number(item.selling_price) - Number(item.unit_cost)),
-        0
-      )
-      .toFixed(2)
+  const profitItems = editableItems.filter(
+    (item) => item.selling_price !== null && item.selling_price !== undefined
   );
+  const totalProfit =
+    profitItems.length > 0
+      ? Number(
+          profitItems
+            .reduce(
+              (sum, item) =>
+                sum +
+                Number(item.qty) * Math.max(0, Number(item.selling_price) - Number(item.unit_cost)),
+              0
+            )
+            .toFixed(2)
+        )
+      : null;
   const currentScenarioObj = data?.scenarios?.[activeTab] || data?.active_scenario;
   const overBudget = totalCost > numericBudget;
 
@@ -99,7 +107,7 @@ export default function SmartCashPage({ onReplaceDraftFromSmartCash }) {
           totalCost - Number(item.qty) * item.unit_cost + nextQty * item.unit_cost;
         if (projectedTotal > numericBudget) {
           setError(
-            `Cannot increase ${item.name}: ₹${projectedTotal.toFixed(0)} exceeds your ₹${numericBudget.toFixed(0)} budget. Increase budget first if needed.`
+            `Cannot increase ${item.name}: ₹${projectedTotal.toFixed(0)} exceeds your ₹${numericBudget.toFixed(0)} budget. Change your budget above if needed.`
           );
           return item;
         }
@@ -138,17 +146,16 @@ export default function SmartCashPage({ onReplaceDraftFromSmartCash }) {
 
   return (
     <div className="space-y-6">
-      <div className="stockpal-hero-gradient rounded-[24px] p-6 text-[#FBF7EF] shadow-[0_20px_50px_rgba(76,21,38,0.2)] sm:p-8">
+      <div className="rounded-[22px] border border-[#4C1526]/15 bg-[#4C1526] p-6 text-[#FBF7EF] shadow-sm sm:p-7">
         <span className="inline-flex items-center gap-1.5 rounded-full border border-[#E8B25A]/45 bg-white/10 px-3.5 py-1 text-xs font-bold text-[#E8B25A]">
           <Wallet className="h-3.5 w-3.5" />
-          SmartCash Budget-Aware Purchasing
+          SmartCash — Verified Price & Budget Purchasing
         </span>
         <h1 className="mt-3 text-2xl font-extrabold text-white sm:text-3xl">
-          Get the highest impact from your cash budget
+          Optimise your reorder within cash on hand
         </h1>
-        <p className="mt-1 max-w-2xl text-base text-[#FBF7EF]/90">
-          Prioritises critical stockouts, daily demand, profit contribution, MOQ, and distributor
-          availability. Never exceeds your budget.
+        <p className="mt-1 max-w-2xl text-sm text-[#FBF7EF]/90">
+          Uses only verified unit prices from Inventory, stockout urgency, MOQ, and distributor availability. Products missing prices are excluded rather than guessed.
         </p>
 
         <form
@@ -171,7 +178,7 @@ export default function SmartCashPage({ onReplaceDraftFromSmartCash }) {
                 step="50"
                 value={budgetInput}
                 onChange={(e) => setBudgetInput(e.target.value)}
-                className="min-h-[50px] w-full rounded-xl bg-white pl-10 pr-4 text-lg font-extrabold text-[#1C0D12] outline-none"
+                className="min-h-[48px] w-full rounded-xl bg-white pl-10 pr-4 text-lg font-extrabold text-[#1C0D12] outline-none"
               />
             </div>
           </div>
@@ -185,7 +192,7 @@ export default function SmartCashPage({ onReplaceDraftFromSmartCash }) {
                   setBudgetInput(String(preset));
                   runOptimiser(preset);
                 }}
-                className="min-h-[50px] rounded-xl border border-white/30 bg-white/15 px-4 text-sm font-bold text-white hover:bg-white/25"
+                className="min-h-[48px] rounded-xl border border-white/30 bg-white/15 px-4 text-sm font-bold text-white hover:bg-white/25"
               >
                 ₹{preset.toLocaleString("en-IN")}
               </button>
@@ -193,7 +200,7 @@ export default function SmartCashPage({ onReplaceDraftFromSmartCash }) {
             <button
               type="submit"
               disabled={loading}
-              className="min-h-[50px] rounded-full bg-[#E8B25A] px-6 text-base font-extrabold text-[#2E0915] hover:bg-[#f0be6b]"
+              className="min-h-[48px] rounded-full bg-[#E8B25A] px-6 text-base font-extrabold text-[#2E0915] hover:bg-[#f0be6b]"
             >
               {loading ? "Optimising..." : "Optimise Plan"}
             </button>
@@ -219,7 +226,7 @@ export default function SmartCashPage({ onReplaceDraftFromSmartCash }) {
         </div>
       )}
 
-      {/* Three Scenario Tabs */}
+      {/* Three Scenarios */}
       <div className="grid gap-3 sm:grid-cols-3">
         {SCENARIOS.map((sc) => {
           const scData = data?.scenarios?.[sc.id];
@@ -229,9 +236,9 @@ export default function SmartCashPage({ onReplaceDraftFromSmartCash }) {
               key={sc.id}
               type="button"
               onClick={() => handleSwitchScenario(sc.id)}
-              className={`rounded-[20px] border p-4 text-left transition ${
+              className={`rounded-[18px] border p-4 text-left transition ${
                 active
-                  ? "border-[#4C1526] bg-[#4C1526] text-[#FBF7EF] shadow-md"
+                  ? "border-[#4C1526] bg-[#4C1526] text-[#FBF7EF]"
                   : "border-[#4C1526]/15 bg-white text-[#1C0D12] hover:border-[#4C1526]/40"
               }`}
             >
@@ -249,16 +256,16 @@ export default function SmartCashPage({ onReplaceDraftFromSmartCash }) {
         })}
       </div>
 
-      {/* Live Budget Summary Bar */}
-      <div className="stockpal-shadow grid gap-3 rounded-[22px] border border-[#4C1526]/12 bg-white p-5 sm:grid-cols-4">
+      {/* Live Budget Totals */}
+      <div className="grid gap-3 rounded-[20px] border border-[#4C1526]/12 bg-white p-5 shadow-2xs sm:grid-cols-4">
         <div>
-          <span className="text-xs font-bold uppercase text-[#6B4A54]">Budget Limit</span>
+          <span className="text-xs font-bold uppercase text-[#6B4A54]">Approved Budget</span>
           <p className="text-xl font-extrabold text-[#4C1526]">
             ₹{numericBudget.toLocaleString("en-IN")}
           </p>
         </div>
         <div>
-          <span className="text-xs font-bold uppercase text-[#6B4A54]">Total Cost</span>
+          <span className="text-xs font-bold uppercase text-[#6B4A54]">Calculated Cost</span>
           <p className={`text-xl font-extrabold ${overBudget ? "text-rose-700" : "text-[#1C0D12]"}`}>
             ₹{totalCost.toLocaleString("en-IN")}
           </p>
@@ -270,18 +277,18 @@ export default function SmartCashPage({ onReplaceDraftFromSmartCash }) {
           </p>
         </div>
         <div>
-          <span className="text-xs font-bold uppercase text-[#6B4A54]">Est. Profit Contribution</span>
+          <span className="text-xs font-bold uppercase text-[#6B4A54]">Est. Profit (Where Priced)</span>
           <p className="text-xl font-extrabold text-[#9B6B16]">
-            ₹{totalProfit.toLocaleString("en-IN")}
+            {totalProfit !== null ? `₹${totalProfit.toLocaleString("en-IN")}` : "Sell price missing"}
           </p>
         </div>
       </div>
 
-      {/* Selected Products */}
+      {/* Selected Items */}
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-xl font-extrabold text-[#4C1526]">
-            Selected Products ({editableItems.length})
+            Recommended Purchases ({editableItems.length})
           </h2>
           {editableItems.length > 0 && (
             <div className="flex flex-wrap gap-2">
@@ -291,17 +298,16 @@ export default function SmartCashPage({ onReplaceDraftFromSmartCash }) {
                   onReplaceDraftFromSmartCash(editableItems);
                   navigate("/review");
                 }}
-                className="min-h-[46px] rounded-full border-2 border-[#4C1526]/20 bg-white px-5 text-sm font-bold text-[#4C1526]"
+                className="min-h-[44px] rounded-full border-2 border-[#4C1526]/20 bg-white px-5 text-sm font-bold text-[#4C1526]"
               >
-                Load into Draft Review
+                Edit in Draft Review
               </button>
               <button
                 type="button"
                 disabled={overBudget || editableItems.length === 0}
                 onClick={() => setConfirmOpen(true)}
-                className="stockpal-liquid-btn inline-flex min-h-[46px] items-center gap-2 rounded-full px-6 text-sm font-extrabold disabled:opacity-45"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#4C1526] px-6 text-sm font-extrabold text-[#FBF7EF] disabled:opacity-45"
               >
-                <span className="button-fill" aria-hidden="true" />
                 <ShoppingCart className="h-4 w-4" />
                 <span>Order Plan (₹{totalCost.toLocaleString("en-IN")})</span>
               </button>
@@ -312,20 +318,28 @@ export default function SmartCashPage({ onReplaceDraftFromSmartCash }) {
         {loading ? (
           <div className="h-40 animate-pulse rounded-[20px] bg-white" />
         ) : editableItems.length === 0 ? (
-          <div className="stockpal-shadow rounded-[22px] border border-[#4C1526]/12 bg-white p-6 text-center">
+          <div className="rounded-[22px] border border-[#4C1526]/12 bg-white p-6 text-center">
             <p className="text-lg font-extrabold text-[#4C1526]">
-              No items fit inside ₹{numericBudget.toLocaleString("en-IN")} for this scenario
+              No priced items require purchase inside ₹{numericBudget.toLocaleString("en-IN")}
             </p>
             <p className="mt-1 text-sm text-[#6B4A54]">
-              Try increasing the budget or switching between Emergency, Balanced, and Full scenarios.
+              Enter wholesale prices and stock levels in Inventory, or increase your budget above.
             </p>
+            <button
+              type="button"
+              onClick={() => navigate("/inventory")}
+              className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#E8B25A] px-5 text-sm font-extrabold text-[#2E0915]"
+            >
+              <Boxes className="h-4 w-4" />
+              <span>Update Prices in Inventory</span>
+            </button>
           </div>
         ) : (
           <div className="space-y-3">
             {editableItems.map((item) => (
               <div
                 key={item.product_id}
-                className="stockpal-shadow flex flex-wrap items-center justify-between gap-4 rounded-[20px] border border-[#4C1526]/12 bg-white p-4 sm:p-5"
+                className="flex flex-wrap items-center justify-between gap-4 rounded-[20px] border border-[#4C1526]/12 bg-white p-4 shadow-2xs sm:p-5"
               >
                 <div className="min-w-[220px] flex-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -336,9 +350,8 @@ export default function SmartCashPage({ onReplaceDraftFromSmartCash }) {
                     <StatusBadge status={item.status} />
                   </div>
                   <p className="mt-1 text-xs font-semibold text-[#6B4A54]">
-                    ₹{item.unit_cost}/{item.unit} • Est. profit ₹
-                    {(item.qty * Math.max(0, item.selling_price - item.unit_cost)).toFixed(0)} •
-                    Line cost: <strong className="text-[#4C1526]">₹{(item.qty * item.unit_cost).toFixed(0)}</strong>
+                    Unit cost: ₹{item.unit_cost}/{item.unit} ({item.price_source.replace("_", " ")}) •
+                    Line total: <strong className="text-[#4C1526]">₹{(item.qty * item.unit_cost).toFixed(0)}</strong>
                   </p>
                   <p className="mt-1 text-xs text-[#6B4A54]">{item.reason}</p>
                 </div>
@@ -378,21 +391,15 @@ export default function SmartCashPage({ onReplaceDraftFromSmartCash }) {
         )}
       </section>
 
-      {/* Excluded Products */}
       {currentScenarioObj?.excluded_items?.length > 0 && (
-        <section className="rounded-[22px] border border-[#E8B25A] bg-amber-50/70 p-5">
+        <section className="rounded-[20px] border border-[#E8B25A] bg-amber-50/70 p-5">
           <div className="flex items-center gap-2 text-base font-extrabold text-amber-950">
             <AlertTriangle className="h-5 w-5 text-amber-700" />
-            <span>
-              Excluded Due to Budget or Stock Limits ({currentScenarioObj.excluded_items.length})
-            </span>
+            <span>Excluded Products ({currentScenarioObj.excluded_items.length})</span>
           </div>
           <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
             {currentScenarioObj.excluded_items.map((ex) => (
-              <div
-                key={ex.product_id}
-                className="rounded-xl border border-amber-200 bg-white p-3 text-sm"
-              >
+              <div key={ex.product_id} className="rounded-xl border border-amber-200 bg-white p-3 text-sm">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-extrabold text-[#1C0D12]">{ex.name}</span>
                   <span className="text-xs font-bold text-[#6B4A54]">
