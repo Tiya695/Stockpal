@@ -1,18 +1,22 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
 import {
+  AlertTriangle,
   ArrowRight,
+  Boxes,
   Check,
+  ClipboardList,
+  IndianRupee,
   Mic,
-  PackageOpen,
+  Package,
   Plus,
   RefreshCw,
-  Sparkles,
-  TrendingUp,
+  Wallet,
 } from "lucide-react";
-import { getSuggestions } from "../api";
+import { getOrders, getStockHealth, getSuggestions } from "../api";
 import ErrorBanner from "../components/ErrorBanner";
+import StatusBadge from "../components/StatusBadge";
+import { useLanguage } from "../i18n";
 
 export default function HomePage({
   user,
@@ -21,213 +25,413 @@ export default function HomePage({
   onToggleSuggestionInDraft,
 }) {
   const navigate = useNavigate();
+  const { t, lang } = useLanguage();
+  const [health, setHealth] = useState(null);
   const [suggestions, setSuggestions] = useState([]);
+  const [orders, setOrders] = useState([]);
+  const [statusFilter, setStatusFilter] = useState("all");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  async function loadSuggestions() {
+  async function loadDashboard() {
     setLoading(true);
     setError("");
     try {
-      const data = await getSuggestions();
-      setSuggestions(Array.isArray(data) ? data : []);
+      const [hRes, sRes, oRes] = await Promise.all([
+        getStockHealth(),
+        getSuggestions(),
+        getOrders().catch(() => []),
+      ]);
+      setHealth(hRes);
+      setSuggestions(Array.isArray(sRes) ? sRes : []);
+      setOrders(Array.isArray(oRes) ? oRes : []);
     } catch (err) {
-      setError(err?.message || "Could not load suggested reorder list.");
+      setError(err?.message || "Could not load dashboard.");
     } finally {
       setLoading(false);
     }
   }
 
   useEffect(() => {
-    loadSuggestions();
+    loadDashboard();
   }, []);
 
   function isInDraft(productId) {
     return draftItems.some((item) => item.product_id === productId);
   }
 
-  function handleReviewAll() {
-    if (draftItems.length === 0 && suggestions.length > 0) {
-      onSeedDraftFromSuggestions(suggestions);
-    }
-    navigate("/review");
-  }
+  const summary = health?.summary;
+  const items = health?.items || [];
+  const filteredItems =
+    statusFilter === "all" ? items : items.filter((i) => i.status === statusFilter);
+  const lowAndCritical = items.filter(
+    (i) => i.status === "critical" || i.status === "low_stock"
+  );
+  const activeOrders = orders.filter((o) => o.status !== "delivered");
+  const lowCount = (summary?.critical_count ?? 0) + (summary?.low_stock_count ?? 0);
 
   return (
     <div className="space-y-6">
-      <section className="stockpal-hero-gradient relative overflow-hidden rounded-[24px] p-6 text-[#FBF7EF] shadow-[0_20px_50px_rgba(76,21,38,0.2)] sm:p-8">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-2 rounded-full border border-[#E8B25A]/45 bg-white/10 px-3.5 py-1 text-xs font-bold text-[#E8B25A]">
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>4-Week Forecast + Stock Estimate</span>
-          </span>
-          <button
-            type="button"
-            onClick={loadSuggestions}
-            aria-label="Refresh suggestions"
-            className="inline-flex min-h-[48px] items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-4 text-sm font-bold text-white transition hover:bg-white/20"
-          >
-            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-            <span>Refresh</span>
-          </button>
+      {/* Greeting & Quick Actions — Clean Cream Header */}
+      <section className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-extrabold text-[#1F2922] sm:text-3xl">
+            {t.dashboard.greeting}, {user?.name || "Shopkeeper"}
+          </h1>
+          <p className="mt-1 text-base text-[#5A685D]">{t.dashboard.subtitle}</p>
         </div>
 
-        <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
-          Namaste, {user?.name || "Shopkeeper"}
-        </h1>
-        <p className="mt-1.5 max-w-xl text-base text-[#FBF7EF]/90">
-          {suggestions.length > 0
-            ? `We suggest ${suggestions.length} items to restock today for ${user?.shop_name || "your shop"}. Speak changes in Hindi or Hinglish, then confirm.`
-            : "Ready when you are. Speak or add items to build your next distributor order."}
-        </p>
-
-        <div className="mt-6 flex flex-wrap gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => navigate("/speak")}
-            className="inline-flex min-h-[52px] items-center gap-2 rounded-full bg-[#E8B25A] px-6 text-base font-extrabold text-[#2E0915] shadow-md transition hover:-translate-y-0.5 hover:bg-[#f0be6b]"
+            className="inline-flex min-h-[46px] items-center gap-2 rounded-full bg-[#1E4D2B] px-5 text-sm font-bold text-white hover:bg-[#163B20]"
           >
-            <Mic className="h-5 w-5" />
-            <span>Speak order</span>
+            <Mic className="h-4 w-4" />
+            <span>{t.dashboard.speakBtn}</span>
           </button>
           <button
             type="button"
-            onClick={handleReviewAll}
-            className="inline-flex min-h-[52px] items-center gap-2 rounded-full border border-white/35 bg-white/15 px-6 text-base font-bold text-white backdrop-blur-xs transition hover:bg-white/25"
+            onClick={() => navigate("/smartcash")}
+            className="inline-flex min-h-[46px] items-center gap-2 rounded-full border border-[#DCE3D5] bg-[#E5EFE3] px-5 text-sm font-bold text-[#1E4D2B] hover:bg-[#D6E7D4]"
           >
-            <span>Review order</span>
-            <ArrowRight className="h-5 w-5" />
+            <Wallet className="h-4 w-4" />
+            <span>{t.dashboard.smartcashBtn}</span>
           </button>
-        </div>
-      </section>
-
-      <ErrorBanner message={error} onRetry={loadSuggestions} onDismiss={() => setError("")} />
-
-      <section aria-labelledby="suggested-heading" className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <span className="inline-block rounded-full bg-[#4C1526]/8 px-3 py-0.5 text-xs font-bold text-[#4C1526]">
-              01 / Suggested Reorder
-            </span>
-            <h2 id="suggested-heading" className="mt-1 text-xl font-extrabold text-[#1C0D12]">
-              Items running low this week
-            </h2>
-          </div>
           {suggestions.length > 0 && (
             <button
               type="button"
               onClick={() => {
-                onSeedDraftFromSuggestions(suggestions);
+                if (draftItems.length === 0) onSeedDraftFromSuggestions(suggestions);
                 navigate("/review");
               }}
-              className="stockpal-liquid-btn inline-flex min-h-[48px] items-center gap-2 rounded-full px-5 text-sm font-bold shadow-xs"
+              className="inline-flex min-h-[46px] items-center gap-1.5 rounded-full border border-[#DCE3D5] bg-white px-4 text-sm font-bold text-[#1F2922] hover:bg-[#F5EFE0]"
             >
-              <span className="button-fill" aria-hidden="true" />
-              <span>Use all suggestions</span>
+              <span>{t.dashboard.reviewBtn}</span>
+              <ArrowRight className="h-4 w-4" />
             </button>
           )}
+          <button
+            type="button"
+            onClick={loadDashboard}
+            aria-label={t.common.refresh}
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-full border border-[#DCE3D5] bg-white text-[#1E4D2B] hover:bg-[#E5EFE3]"
+          >
+            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+          </button>
         </div>
+      </section>
 
-        {loading ? (
-          <div className="grid gap-4 sm:grid-cols-2">
-            {[1, 2, 3, 4].map((n) => (
-              <div
-                key={n}
-                className="h-36 animate-pulse rounded-[20px] border border-[#4C1526]/10 bg-white p-5"
-              />
-            ))}
-          </div>
-        ) : suggestions.length === 0 ? (
-          <div className="stockpal-shadow rounded-[22px] border border-[#4C1526]/12 bg-white p-6 text-center sm:p-8">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E8B25A]/25 text-[#4C1526]">
-              <PackageOpen className="h-7 w-7" />
+      <ErrorBanner message={error} onRetry={loadDashboard} onDismiss={() => setError("")} />
+
+      {loading ? (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {[1, 2, 3, 4].map((n) => (
+            <div key={n} className="h-24 animate-pulse rounded-2xl bg-white" />
+          ))}
+        </div>
+      ) : (
+        <>
+          {/* 4 Simple Shop Summary Tiles (Matching Reference) */}
+          <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="stockpal-surface rounded-2xl p-4">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#5A685D]">
+                <Package className="h-4 w-4 text-[#1E4D2B]" />
+                <span>{t.dashboard.totalProducts}</span>
+              </div>
+              <p className="mt-2 text-2xl font-extrabold text-[#1F2922]">
+                {summary?.tracked_products ?? 0}
+              </p>
             </div>
-            <h3 className="mt-4 text-xl font-extrabold text-[#4C1526]">
-              No past invoices yet for this shop
-            </h3>
-            <p className="mx-auto mt-2 max-w-md text-base text-[#6B4A54]">
-              New shops never get guessed numbers. Record a voice note or add items directly in
-              Review to place your first order.
-            </p>
-            <div className="mt-6 flex flex-wrap justify-center gap-3">
-              <button
-                type="button"
-                onClick={() => navigate("/speak")}
-                className="stockpal-liquid-btn inline-flex min-h-[48px] items-center gap-2 rounded-full px-6 text-base font-bold"
-              >
-                <span className="button-fill" aria-hidden="true" />
-                <Mic className="h-5 w-5" />
-                <span>Speak your first order</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate("/review")}
-                className="inline-flex min-h-[48px] items-center gap-2 rounded-full border-2 border-[#4C1526]/20 bg-[#FBF7EF] px-6 text-base font-bold text-[#4C1526] hover:border-[#4C1526]"
-              >
-                <span>Add items manually</span>
-              </button>
+
+            <div className="rounded-2xl border border-[#DCE3D5] bg-[#E5EFE3]/70 p-4">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#1E4D2B]">
+                <IndianRupee className="h-4 w-4" />
+                <span>{t.dashboard.inventoryValue}</span>
+              </div>
+              <p className="mt-2 text-2xl font-extrabold text-[#1E4D2B]">
+                {summary?.estimated_inventory_value !== null &&
+                summary?.estimated_inventory_value !== undefined
+                  ? `₹${summary.estimated_inventory_value.toLocaleString("en-IN", {
+                      maximumFractionDigits: 0,
+                    })}`
+                  : t.dashboard.notPriced}
+              </p>
             </div>
-          </div>
-        ) : (
-          <div className="grid gap-4 sm:grid-cols-2">
-            {suggestions.map((item, idx) => {
-              const selected = isInDraft(item.product_id);
-              return (
-                <motion.div
-                  key={item.product_id}
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.28, delay: idx * 0.04 }}
-                  className={`stockpal-shadow flex flex-col justify-between rounded-[20px] border bg-white p-5 transition ${
-                    selected ? "border-[#4C1526] ring-2 ring-[#E8B25A]/50" : "border-[#4C1526]/10"
-                  }`}
+
+            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
+              <div className="flex items-center gap-2 text-xs font-bold text-amber-900">
+                <AlertTriangle className="h-4 w-4 text-amber-600" />
+                <span>{t.dashboard.lowStockItems}</span>
+              </div>
+              <p className="mt-2 text-2xl font-extrabold text-amber-950">{lowCount}</p>
+            </div>
+
+            <div className="stockpal-surface rounded-2xl p-4">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#5A685D]">
+                <ClipboardList className="h-4 w-4 text-[#1E4D2B]" />
+                <span>{t.dashboard.pendingOrders}</span>
+              </div>
+              <p className="mt-2 text-2xl font-extrabold text-[#1F2922]">
+                {summary?.pending_orders_count ?? 0}
+              </p>
+            </div>
+          </section>
+
+          {/* Important Shop Updates / Urgent Alerts */}
+          {lowAndCritical.length > 0 && (
+            <section className="rounded-2xl border border-amber-200 bg-amber-50/80 p-4 sm:p-5 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-base font-extrabold text-[#1F2922]">
+                  <AlertTriangle className="h-5 w-5 text-amber-600" />
+                  <span>{t.dashboard.criticalTitle}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigate("/predict")}
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#1E4D2B] px-4 text-xs font-bold text-white hover:bg-[#163B20]"
                 >
-                  <div>
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <span className="text-xs font-extrabold text-[#6B4A54]">
-                          {String(idx + 1).padStart(2, "0")}
-                        </span>
-                        <h3 className="text-xl font-extrabold text-[#1C0D12]">{item.name}</h3>
+                  <span>{t.dashboard.viewPredict}</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+
+              <div className="divide-y divide-amber-200/70 rounded-xl bg-white px-4">
+                {lowAndCritical.slice(0, 5).map((item) => {
+                  const selected = isInDraft(item.product_id);
+                  return (
+                    <div
+                      key={item.product_id}
+                      className="flex flex-wrap items-center justify-between gap-3 py-3"
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <StatusBadge status={item.status} />
+                        <div>
+                          <p className="text-base font-bold text-[#1F2922]">
+                            {item.name} {t.dashboard.runningLowMsg}
+                          </p>
+                          <p className="text-sm text-[#5A685D]">
+                            {t.dashboard.onlyLeft} {item.current_stock} {item.unit}{" "}
+                            {t.dashboard.leftInStock}
+                            {item.days_until_stockout !== null
+                              ? ` (~${item.days_until_stockout} ${t.dashboard.daysLeft})`
+                              : ""}
+                          </p>
+                        </div>
                       </div>
-                      <span className="rounded-xl bg-[#4C1526] px-3.5 py-1.5 text-base font-extrabold text-[#E8B25A]">
-                        {item.qty} {item.unit}
-                      </span>
-                    </div>
 
-                    <div className="mt-3 inline-flex items-center gap-2 rounded-xl bg-[#FBF7EF] px-3 py-2 text-sm font-semibold text-[#4C1526]">
-                      <TrendingUp className="h-4 w-4 shrink-0 text-[#9B6B16]" aria-hidden="true" />
-                      <span>{item.reason}</span>
+                      {item.recommended_qty > 0 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onToggleSuggestionInDraft({
+                              product_id: item.product_id,
+                              name: item.name,
+                              qty: item.recommended_qty,
+                              unit: item.unit,
+                            })
+                          }
+                          className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 text-xs font-bold ${
+                            selected
+                              ? "bg-[#E5EFE3] text-[#1E4D2B]"
+                              : "bg-[#1E4D2B] text-white hover:bg-[#163B20]"
+                          }`}
+                        >
+                          {selected ? (
+                            <Check className="h-3.5 w-3.5" />
+                          ) : (
+                            <Plus className="h-3.5 w-3.5" />
+                          )}
+                          <span>
+                            {selected
+                              ? t.dashboard.inOrder
+                              : `${t.dashboard.addToOrder} ${item.recommended_qty} ${item.unit}`}
+                          </span>
+                        </button>
+                      )}
                     </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {/* Onboarding Empty State for Fresh Accounts */}
+          {items.length === 0 ? (
+            <section className="stockpal-surface rounded-2xl p-6 sm:p-8 space-y-5">
+              <div>
+                <h2 className="text-xl font-extrabold text-[#1E4D2B]">
+                  {t.dashboard.emptyTitle}
+                </h2>
+                <p className="mt-1 text-base text-[#5A685D]">{t.dashboard.emptySub}</p>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="stockpal-cream-panel rounded-xl p-4">
+                  <p className="text-sm font-extrabold text-[#1E4D2B]">{t.dashboard.step1Title}</p>
+                  <p className="mt-1 text-sm text-[#5A685D]">{t.dashboard.step1Desc}</p>
+                </div>
+                <div className="stockpal-cream-panel rounded-xl p-4">
+                  <p className="text-sm font-extrabold text-[#1E4D2B]">{t.dashboard.step2Title}</p>
+                  <p className="mt-1 text-sm text-[#5A685D]">{t.dashboard.step2Desc}</p>
+                </div>
+                <div className="stockpal-cream-panel rounded-xl p-4">
+                  <p className="text-sm font-extrabold text-[#1E4D2B]">{t.dashboard.step3Title}</p>
+                  <p className="mt-1 text-sm text-[#5A685D]">{t.dashboard.step3Desc}</p>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-3">
+                <button
+                  type="button"
+                  onClick={() => navigate("/inventory")}
+                  className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-[#1E4D2B] px-6 text-sm font-bold text-white hover:bg-[#163B20]"
+                >
+                  <Boxes className="h-4 w-4" />
+                  <span>{t.dashboard.goInventory}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate("/speak")}
+                  className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-[#E5EFE3] px-6 text-sm font-bold text-[#1E4D2B] hover:bg-[#D6E7D4]"
+                >
+                  <Mic className="h-4 w-4" />
+                  <span>{t.dashboard.goSpeak}</span>
+                </button>
+              </div>
+            </section>
+          ) : (
+            <div className="grid gap-6 lg:grid-cols-3">
+              {/* Simple Clean Product List */}
+              <section className="stockpal-surface rounded-2xl p-5 lg:col-span-2 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-lg font-extrabold text-[#1F2922]">
+                    {t.dashboard.shopListTitle} ({items.length})
+                  </h2>
+                  <div className="flex flex-wrap gap-1.5">
+                    {[
+                      { id: "all", label: `${t.dashboard.filterAll} (${items.length})` },
+                      { id: "critical", label: `${t.status.critical} (${summary?.critical_count ?? 0})` },
+                      { id: "low_stock", label: `${t.status.low_stock} (${summary?.low_stock_count ?? 0})` },
+                      { id: "healthy", label: `${t.status.healthy} (${summary?.healthy_count ?? 0})` },
+                    ].map((tab) => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setStatusFilter(tab.id)}
+                        className={`min-h-[36px] rounded-full px-3 text-xs font-bold transition ${
+                          statusFilter === tab.id
+                            ? "bg-[#1E4D2B] text-white"
+                            : "bg-[#F5EFE0] text-[#4A584E] hover:bg-[#E5EFE3]"
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
                   </div>
+                </div>
 
+                <ul className="divide-y divide-[#ECEEE6]">
+                  {filteredItems.map((item) => {
+                    const selected = isInDraft(item.product_id);
+                    return (
+                      <li
+                        key={item.product_id}
+                        className="flex flex-wrap items-center justify-between gap-3 py-3"
+                      >
+                        <div>
+                          <p className="text-base font-bold text-[#1F2922]">{item.name}</p>
+                          <p className="text-sm text-[#5A685D]">
+                            {t.dashboard.available}:{" "}
+                            <strong className="text-[#1F2922]">
+                              {item.current_stock} {item.unit}
+                            </strong>
+                            {item.cost_price !== null
+                              ? ` • ₹${item.cost_price}/${item.unit}`
+                              : ` • ${t.common.unitCostMissing}`}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-2.5">
+                          <StatusBadge status={item.status} />
+                          {item.recommended_qty > 0 && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onToggleSuggestionInDraft({
+                                  product_id: item.product_id,
+                                  name: item.name,
+                                  qty: item.recommended_qty,
+                                  unit: item.unit,
+                                })
+                              }
+                              className={`inline-flex min-h-[38px] items-center gap-1 rounded-full px-3 text-xs font-bold ${
+                                selected
+                                  ? "bg-[#E5EFE3] text-[#1E4D2B]"
+                                  : "border border-[#DCE3D5] bg-white text-[#1E4D2B] hover:bg-[#E5EFE3]"
+                              }`}
+                            >
+                              {selected ? (
+                                <Check className="h-3.5 w-3.5" />
+                              ) : (
+                                <Plus className="h-3.5 w-3.5" />
+                              )}
+                              <span>
+                                {selected ? t.dashboard.inOrder : `${item.recommended_qty} ${item.unit}`}
+                              </span>
+                            </button>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+
+              {/* Simple Pending Orders Summary */}
+              <section className="stockpal-surface rounded-2xl p-5 space-y-3 h-fit">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-lg font-extrabold text-[#1F2922]">
+                    {t.dashboard.pendingTitle}
+                  </h2>
                   <button
                     type="button"
-                    onClick={() => onToggleSuggestionInDraft(item)}
-                    className={`mt-4 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl text-base font-bold transition ${
-                      selected
-                        ? "bg-emerald-50 text-emerald-900 border border-emerald-300"
-                        : "bg-[#FBF7EF] text-[#4C1526] border border-[#4C1526]/20 hover:bg-[#E8B25A]/25"
-                    }`}
+                    onClick={() => navigate("/orders")}
+                    className="text-xs font-bold text-[#1E4D2B] hover:underline"
                   >
-                    {selected ? (
-                      <>
-                        <Check className="h-5 w-5 text-emerald-700" />
-                        <span>In draft order</span>
-                      </>
-                    ) : (
-                      <>
-                        <Plus className="h-5 w-5" />
-                        <span>Add to draft</span>
-                      </>
-                    )}
+                    {t.dashboard.viewAllOrders} →
                   </button>
-                </motion.div>
-              );
-            })}
-          </div>
-        )}
-      </section>
+                </div>
+
+                {activeOrders.length === 0 ? (
+                  <p className="rounded-xl bg-[#F5EFE0] p-4 text-sm text-[#5A685D]">
+                    {t.dashboard.noPendingOrders}
+                  </p>
+                ) : (
+                  <ul className="divide-y divide-[#ECEEE6]">
+                    {activeOrders.slice(0, 4).map((o) => (
+                      <li key={o.id} className="py-3 space-y-1">
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-[#1F2922]">
+                            {t.orders.orderPrefix}{o.id}
+                          </span>
+                          <span className="rounded-full bg-[#E5EFE3] px-2.5 py-0.5 text-xs font-bold text-[#1E4D2B]">
+                            {t.orders.statusLabels?.[o.status] || o.status}
+                          </span>
+                        </div>
+                        <p className="text-sm text-[#5A685D]">
+                          {o.items.map((it) => `${it.name} (${it.qty} ${it.unit})`).join(", ")}
+                        </p>
+                        <p className="text-xs text-[#7A877D]">
+                          {new Date(o.created_at).toLocaleDateString(lang === "hi" ? "hi-IN" : "en-IN")}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            </div>
+          )}
+        </>
+      )}
     </div>
   );
 }

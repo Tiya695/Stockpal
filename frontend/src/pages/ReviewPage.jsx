@@ -5,11 +5,12 @@ import {
   CheckCircle2,
   Minus,
   Plus,
-  ShieldCheck,
   Trash2,
 } from "lucide-react";
 import { createOrder } from "../api";
+import ConfirmDialog from "../components/ConfirmDialog";
 import ErrorBanner from "../components/ErrorBanner";
+import { useLanguage } from "../i18n";
 
 export default function ReviewPage({
   products,
@@ -21,13 +22,20 @@ export default function ReviewPage({
   onClearDraft,
 }) {
   const navigate = useNavigate();
+  const { t } = useLanguage();
   const [selectedProductId, setSelectedProductId] = useState(
     products[0]?.id ? String(products[0].id) : ""
   );
   const [addQty, setAddQty] = useState("5");
   const [submitting, setSubmitting] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [error, setError] = useState("");
   const [confirmedOrderId, setConfirmedOrderId] = useState(null);
+
+  function getMaxSensible(productId) {
+    const prod = products.find((p) => p.id === productId);
+    return Number(prod?.max_sensible_qty || 100);
+  }
 
   const flaggedCount = draftItems.filter(
     (item) => item.needs_check || !item.product_id || !item.qty || Number(item.qty) <= 0
@@ -58,6 +66,7 @@ export default function ReviewPage({
       };
       const res = await createOrder(payload);
       setConfirmedOrderId(res.order_id);
+      setConfirmOpen(false);
       onClearDraft();
     } catch (err) {
       setError(err?.message || "Could not confirm order. Try again.");
@@ -68,31 +77,28 @@ export default function ReviewPage({
 
   if (confirmedOrderId !== null) {
     return (
-      <div className="stockpal-shadow animate-fade-slide-up rounded-[24px] border border-emerald-200 bg-white p-6 text-center sm:p-10">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
-          <CheckCircle2 className="h-9 w-9" />
+      <div className="stockpal-surface rounded-2xl p-8 text-center">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#E5EFE3] text-[#1E4D2B]">
+          <CheckCircle2 className="h-8 w-8" />
         </div>
-        <h1 className="mt-4 text-2xl font-extrabold text-[#4C1526]">
-          Order #{confirmedOrderId} Sent!
+        <h1 className="mt-4 text-2xl font-extrabold text-[#1E4D2B]">
+          #{confirmedOrderId} — {t.review.sentTitle}
         </h1>
-        <p className="mx-auto mt-2 max-w-md text-base text-[#6B4A54]">
-          Your distributor has received this order and can now Accept or Query it.
-        </p>
+        <p className="mx-auto mt-2 max-w-md text-base text-[#5A685D]">{t.review.sentSub}</p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <button
             type="button"
             onClick={() => navigate("/orders")}
-            className="stockpal-liquid-btn inline-flex min-h-[52px] items-center rounded-full px-6 text-base font-bold"
+            className="inline-flex min-h-[48px] items-center rounded-full bg-[#1E4D2B] px-6 text-base font-bold text-white"
           >
-            <span className="button-fill" aria-hidden="true" />
-            <span>View Order History</span>
+            {t.review.viewHistory}
           </button>
           <button
             type="button"
             onClick={() => navigate("/")}
-            className="inline-flex min-h-[52px] items-center rounded-full border-2 border-[#4C1526]/20 bg-[#FBF7EF] px-6 text-base font-bold text-[#4C1526]"
+            className="inline-flex min-h-[48px] items-center rounded-full border border-[#DCE3D5] bg-[#F5EFE0] px-6 text-base font-bold text-[#1F2922]"
           >
-            Back to Home
+            {t.common.backToDashboard}
           </button>
         </div>
       </div>
@@ -102,14 +108,8 @@ export default function ReviewPage({
   return (
     <div className="space-y-5">
       <div>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#4C1526]/10 px-3 py-0.5 text-xs font-bold text-[#4C1526]">
-          <ShieldCheck className="h-3.5 w-3.5" />
-          Shopkeeper Always Confirms
-        </span>
-        <h1 className="mt-1 text-2xl font-extrabold text-[#4C1526]">Review & Confirm Order</h1>
-        <p className="text-base text-[#6B4A54]">
-          Nothing is ordered until you fix every "Please check" flag and tap Confirm.
-        </p>
+        <h1 className="text-2xl font-extrabold text-[#1F2922] sm:text-3xl">{t.review.title}</h1>
+        <p className="mt-0.5 text-base text-[#5A685D]">{t.review.subtitle}</p>
       </div>
 
       <ErrorBanner message={error} onDismiss={() => setError("")} />
@@ -117,43 +117,39 @@ export default function ReviewPage({
       {flaggedCount > 0 && (
         <div
           role="status"
-          className="flex items-center gap-3 rounded-2xl border-2 border-[#E8B25A] bg-amber-50 px-4 py-3.5 text-base font-bold text-amber-950"
+          className="flex items-center gap-2.5 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-base font-bold text-amber-950"
         >
-          <AlertTriangle className="h-6 w-6 shrink-0 text-amber-700" />
+          <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600" />
           <span>
-            {flaggedCount} item{flaggedCount > 1 ? "s" : ""} marked "Please check". Fix or remove{" "}
-            {flaggedCount > 1 ? "them" : "it"} before confirming.
+            {flaggedCount} {t.review.flagAlertPrefix}
           </span>
         </div>
       )}
 
       {draftItems.length === 0 ? (
-        <div className="stockpal-shadow rounded-[22px] border border-[#4C1526]/12 bg-white p-6 text-center">
-          <p className="text-lg font-bold text-[#4C1526]">Your draft order is empty.</p>
-          <p className="mt-1 text-base text-[#6B4A54]">
-            Add an item below, use Suggested items from Home, or speak your order.
-          </p>
+        <div className="stockpal-surface rounded-2xl p-6 text-center">
+          <p className="text-lg font-bold text-[#1E4D2B]">{t.review.emptyTitle}</p>
+          <p className="mt-1 text-base text-[#5A685D]">{t.review.emptySub}</p>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="stockpal-surface divide-y divide-[#ECEEE6] rounded-2xl">
           {draftItems.map((item) => {
             const isFlagged =
               item.needs_check || !item.product_id || !item.qty || Number(item.qty) <= 0;
+            const maxSensible = getMaxSensible(item.product_id);
             return (
               <div
                 key={item.key}
-                className={`stockpal-shadow rounded-[20px] border-2 bg-white p-4 sm:p-5 ${
-                  isFlagged ? "border-[#E8B25A] bg-amber-50/40" : "border-[#4C1526]/10"
-                }`}
+                className={`p-4 sm:p-5 ${isFlagged ? "bg-amber-50/60" : ""}`}
               >
-                <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex-1 min-w-[200px]">
                     {item.product_id ? (
-                      <h2 className="text-lg font-extrabold text-[#1C0D12]">{item.name}</h2>
+                      <h2 className="text-lg font-extrabold text-[#1F2922]">{item.name}</h2>
                     ) : (
                       <div>
                         <label className="block text-sm font-bold text-amber-950">
-                          Heard "{item.heard}" — choose product:
+                          &ldquo;{item.heard}&rdquo; — {t.review.chooseProduct}:
                         </label>
                         <select
                           value=""
@@ -165,13 +161,16 @@ export default function ReviewPage({
                                 name: prod.name,
                                 unit: prod.unit,
                                 needs_check: !item.qty || Number(item.qty) <= 0,
-                                why: !item.qty || Number(item.qty) <= 0 ? "Quantity missing: please check" : null,
+                                why:
+                                  !item.qty || Number(item.qty) <= 0
+                                    ? "Quantity missing: please check"
+                                    : null,
                               });
                             }
                           }}
-                          className="mt-1.5 min-h-[48px] w-full rounded-xl border border-amber-400 bg-white px-3 text-base font-bold text-[#1C0D12]"
+                          className="mt-1.5 min-h-[46px] w-full rounded-xl border border-amber-300 bg-white px-3 text-base font-bold"
                         >
-                          <option value="">Select matching product...</option>
+                          <option value="">{t.review.chooseProduct}...</option>
                           {products.map((p) => (
                             <option key={p.id} value={p.id}>
                               {p.name} ({p.unit})
@@ -182,9 +181,9 @@ export default function ReviewPage({
                     )}
 
                     {isFlagged && (
-                      <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-lg bg-[#E8B25A]/30 px-2.5 py-1 text-sm font-bold text-[#4C1526]">
-                        <AlertTriangle className="h-4 w-4 text-amber-700" />
-                        <span>Please check: {item.why || "Verify product and quantity"}</span>
+                      <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-900">
+                        <AlertTriangle className="h-3.5 w-3.5" />
+                        <span>{t.review.flagAlertPrefix}: {item.why || "Verify item"}</span>
                       </p>
                     )}
                   </div>
@@ -197,13 +196,13 @@ export default function ReviewPage({
                         const next = Math.max(1, (Number(item.qty) || 1) - 1);
                         onUpdateDraftItem(item.key, {
                           qty: next,
-                          needs_check: !item.product_id,
+                          needs_check: !item.product_id || next > maxSensible,
                           why: !item.product_id ? item.why : null,
                         });
                       }}
-                      className="flex min-h-[48px] min-w-[48px] items-center justify-center rounded-xl border border-[#4C1526]/20 bg-[#FBF7EF] text-[#4C1526]"
+                      className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[#DCE3D5] bg-[#F5EFE0] text-[#1E4D2B]"
                     >
-                      <Minus className="h-5 w-5" />
+                      <Minus className="h-4 w-4" />
                     </button>
 
                     <div className="flex items-center gap-1.5">
@@ -215,7 +214,7 @@ export default function ReviewPage({
                         value={item.qty ?? ""}
                         onChange={(e) => {
                           const val = e.target.value === "" ? null : Number(e.target.value);
-                          const invalid = val === null || val <= 0 || val > 100;
+                          const invalid = val === null || val <= 0 || val > maxSensible;
                           onUpdateDraftItem(item.key, {
                             qty: val,
                             needs_check: !item.product_id || invalid,
@@ -223,14 +222,14 @@ export default function ReviewPage({
                               ? "Unknown item: please check"
                               : val === null || val <= 0
                               ? "Quantity missing: please check"
-                              : val > 100
+                              : val > maxSensible
                               ? "Unusual quantity: please check"
                               : null,
                           });
                         }}
-                        className="min-h-[48px] w-20 rounded-xl border border-[#4C1526]/25 bg-white px-2 text-center text-base font-extrabold text-[#1C0D12]"
+                        className="min-h-[44px] w-20 rounded-xl border border-[#DCE3D5] bg-white px-2 text-center text-base font-extrabold"
                       />
-                      <span className="text-base font-bold text-[#6B4A54]">{item.unit || ""}</span>
+                      <span className="text-sm font-bold text-[#5A685D]">{item.unit || ""}</span>
                     </div>
 
                     <button
@@ -240,26 +239,26 @@ export default function ReviewPage({
                         const next = (Number(item.qty) || 0) + 1;
                         onUpdateDraftItem(item.key, {
                           qty: next,
-                          needs_check: !item.product_id || next > 100,
+                          needs_check: !item.product_id || next > maxSensible,
                           why: !item.product_id
                             ? item.why
-                            : next > 100
+                            : next > maxSensible
                             ? "Unusual quantity: please check"
                             : null,
                         });
                       }}
-                      className="flex min-h-[48px] min-w-[48px] items-center justify-center rounded-xl border border-[#4C1526]/20 bg-[#FBF7EF] text-[#4C1526]"
+                      className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[#DCE3D5] bg-[#F5EFE0] text-[#1E4D2B]"
                     >
-                      <Plus className="h-5 w-5" />
+                      <Plus className="h-4 w-4" />
                     </button>
 
                     <button
                       type="button"
                       aria-label={`Remove ${item.name || item.heard}`}
                       onClick={() => onRemoveDraftItem(item.key)}
-                      className="flex min-h-[48px] min-w-[48px] items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100"
+                      className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-red-200 bg-red-50 text-red-700"
                     >
-                      <Trash2 className="h-5 w-5" />
+                      <Trash2 className="h-4 w-4" />
                     </button>
                   </div>
                 </div>
@@ -269,21 +268,20 @@ export default function ReviewPage({
         </div>
       )}
 
-      {/* Add item manually */}
       {products.length > 0 && (
         <form
           onSubmit={handleAddManual}
-          className="stockpal-shadow flex flex-wrap items-end gap-3 rounded-[20px] border border-[#4C1526]/12 bg-white p-4"
+          className="stockpal-surface flex flex-wrap items-end gap-3 rounded-2xl p-4"
         >
           <div className="flex-1 min-w-[180px]">
-            <label htmlFor="add-product-select" className="block text-sm font-bold text-[#6B4A54]">
-              Add Product
+            <label htmlFor="add-product-select" className="block text-sm font-bold text-[#5A685D]">
+              {t.review.addProduct}
             </label>
             <select
               id="add-product-select"
               value={selectedProductId}
               onChange={(e) => setSelectedProductId(e.target.value)}
-              className="mt-1 min-h-[48px] w-full rounded-xl border border-[#4C1526]/20 bg-[#FBF7EF]/60 px-3 text-base font-semibold"
+              className="mt-1 min-h-[44px] w-full rounded-xl border border-[#DCE3D5] bg-[#FBF7EC]/70 px-3 text-base font-semibold"
             >
               {products.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -293,8 +291,8 @@ export default function ReviewPage({
             </select>
           </div>
           <div className="w-28">
-            <label htmlFor="add-product-qty" className="block text-sm font-bold text-[#6B4A54]">
-              Qty
+            <label htmlFor="add-product-qty" className="block text-sm font-bold text-[#5A685D]">
+              {t.review.qty}
             </label>
             <input
               id="add-product-qty"
@@ -302,15 +300,15 @@ export default function ReviewPage({
               min="1"
               value={addQty}
               onChange={(e) => setAddQty(e.target.value)}
-              className="mt-1 min-h-[48px] w-full rounded-xl border border-[#4C1526]/20 bg-[#FBF7EF]/60 px-3 text-base font-bold"
+              className="mt-1 min-h-[44px] w-full rounded-xl border border-[#DCE3D5] bg-[#FBF7EC]/70 px-3 text-base font-bold"
             />
           </div>
           <button
             type="submit"
-            className="inline-flex min-h-[48px] items-center gap-1.5 rounded-xl bg-[#E8B25A] px-5 text-base font-extrabold text-[#2E0915] hover:bg-[#f0be6b]"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#E5EFE3] px-5 text-sm font-bold text-[#1E4D2B]"
           >
-            <Plus className="h-5 w-5" />
-            <span>Add</span>
+            <Plus className="h-4 w-4" />
+            <span>{t.common.add}</span>
           </button>
         </form>
       )}
@@ -319,14 +317,23 @@ export default function ReviewPage({
         <button
           type="button"
           disabled={!canConfirm}
-          onClick={handleConfirmOrder}
-          className="stockpal-liquid-btn flex min-h-[56px] w-full items-center justify-center gap-2 rounded-full px-6 text-lg font-extrabold shadow-lg disabled:cursor-not-allowed disabled:opacity-45"
+          onClick={() => setConfirmOpen(true)}
+          className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full bg-[#1E4D2B] px-6 text-lg font-bold text-white hover:bg-[#163B20] disabled:opacity-45"
         >
-          <span className="button-fill" aria-hidden="true" />
-          <CheckCircle2 className="h-6 w-6" />
-          <span>{submitting ? "Sending order..." : "Confirm & Send Order"}</span>
+          <CheckCircle2 className="h-5 w-5" />
+          <span>{submitting ? t.review.sending : t.review.sendBtn}</span>
         </button>
       </div>
+
+      <ConfirmDialog
+        open={confirmOpen}
+        title={t.review.dialogTitle}
+        message={`${draftItems.length} item(s)`}
+        confirmLabel={t.review.dialogBtn}
+        busy={submitting}
+        onConfirm={handleConfirmOrder}
+        onCancel={() => setConfirmOpen(false)}
+      />
     </div>
   );
 }

@@ -1,0 +1,120 @@
+export default function DemandChart({
+  historicalSeries = [],
+  predictedWeekly = 0,
+  horizonDays = 7,
+  unit = "kg",
+}) {
+  if (!historicalSeries || historicalSeries.length === 0) {
+    return null;
+  }
+
+  const horizonScaled =
+    horizonDays === 3
+      ? (predictedWeekly / 7) * 3
+      : horizonDays === 14
+      ? (predictedWeekly / 7) * 14
+      : predictedWeekly;
+
+  const points = [
+    ...historicalSeries.slice(-7).map((pt) => ({
+      label: pt.date.slice(5),
+      val: Number(pt.qty),
+      isForecast: false,
+    })),
+    {
+      label: `+${horizonDays}d`,
+      val: Number(horizonScaled.toFixed(1)),
+      isForecast: true,
+    },
+  ];
+
+  const maxVal = Math.max(1, ...points.map((p) => p.val)) * 1.18;
+  const width = 560;
+  const height = 180;
+  const padL = 34;
+  const padR = 14;
+  const padT = 16;
+  const padB = 30;
+  const chartW = width - padL - padR;
+  const chartH = height - padT - padB;
+  const stepX = chartW / points.length;
+  const barW = Math.min(34, stepX * 0.56);
+
+  return (
+    <div className="w-full overflow-x-auto">
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        className="h-44 w-full min-w-[400px]"
+        role="img"
+        aria-label="Stock demand chart"
+      >
+        {[0.5, 1].map((frac) => {
+          const y = padT + chartH * (1 - frac);
+          const tickVal = Math.round(maxVal * frac);
+          return (
+            <g key={frac}>
+              <line
+                x1={padL}
+                y1={y}
+                x2={width - padR}
+                y2={y}
+                stroke="#1E4D2B"
+                strokeOpacity="0.1"
+                strokeDasharray="3 3"
+              />
+              <text
+                x={padL - 6}
+                y={y + 4}
+                textAnchor="end"
+                fontSize="10"
+                fill="#5A685D"
+                fontWeight="600"
+              >
+                {tickVal}
+              </text>
+            </g>
+          );
+        })}
+
+        {points.map((pt, idx) => {
+          const barH = Math.max(4, (pt.val / maxVal) * chartH);
+          const x = padL + idx * stepX + (stepX - barW) / 2;
+          const y = padT + chartH - barH;
+          return (
+            <g key={`${pt.label}-${idx}`}>
+              <rect
+                x={x}
+                y={y}
+                width={barW}
+                height={barH}
+                rx={6}
+                fill={pt.isForecast ? "#D97706" : "#6B9E78"}
+                fillOpacity={pt.isForecast ? 0.85 : 0.88}
+              />
+              <text
+                x={x + barW / 2}
+                y={y - 5}
+                textAnchor="middle"
+                fontSize="10"
+                fontWeight="700"
+                fill="#1F2922"
+              >
+                {pt.val} {unit}
+              </text>
+              <text
+                x={x + barW / 2}
+                y={height - 10}
+                textAnchor="middle"
+                fontSize="10"
+                fontWeight="600"
+                fill={pt.isForecast ? "#1E4D2B" : "#5A685D"}
+              >
+                {pt.label}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}
