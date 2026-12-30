@@ -49,6 +49,10 @@ async function request(path, options = {}) {
 
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
+      if (res.status === 401 && !options.skipAuth) {
+        clearAuthSession();
+        window.dispatchEvent(new CustomEvent("stockpal:unauthorized"));
+      }
       const msg = data?.error || data?.detail || `Request failed (${res.status})`;
       const err = new Error(msg);
       err.status = res.status;

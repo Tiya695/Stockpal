@@ -39,13 +39,21 @@ export default function App() {
       e.preventDefault();
       setInstallPrompt(e);
     };
+    const onUnauthorized = () => {
+      setUser(null);
+      setDraftItems([]);
+      setProducts([]);
+      setRequestId(newRequestId());
+    };
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
     window.addEventListener("beforeinstallprompt", onBeforeInstall);
+    window.addEventListener("stockpal:unauthorized", onUnauthorized);
     return () => {
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
       window.removeEventListener("beforeinstallprompt", onBeforeInstall);
+      window.removeEventListener("stockpal:unauthorized", onUnauthorized);
     };
   }, []);
 
