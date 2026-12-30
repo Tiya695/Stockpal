@@ -11,11 +11,11 @@ export default defineConfig({
       registerType: "autoUpdate",
       includeAssets: ["icons/icon-192.png", "icons/icon-512.png"],
       manifest: {
-        name: "StockPal — Kirana Reorder Assistant",
+        name: "StockPal — Reorder at the right time",
         short_name: "StockPal",
         description: "Voice-first reorder assistant for kirana shops and distributors.",
-        theme_color: "#4C1526",
-        background_color: "#FBF7EF",
+        theme_color: "#0876ed",
+        background_color: "#fbfbfc",
         display: "standalone",
         start_url: "/",
         icons: [
