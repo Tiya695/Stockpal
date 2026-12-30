@@ -1,6 +1,6 @@
 from collections.abc import Generator
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import Session, declarative_base, sessionmaker
 
 from app.config import get_settings
@@ -20,10 +20,31 @@ engine = create_db_engine()
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 
+def _ensure_product_columns(target_engine) -> None:
+    insp = inspect(target_engine)
+    if "products" not in insp.get_table_names():
+        return
+    existing = {col["name"] for col in insp.get_columns("products")}
+    alter_stmts = {
+        "category": "ALTER TABLE products ADD COLUMN category VARCHAR(40) NOT NULL DEFAULT 'staple'",
+        "cost_price": "ALTER TABLE products ADD COLUMN cost_price FLOAT NOT NULL DEFAULT 50.0",
+        "selling_price": "ALTER TABLE products ADD COLUMN selling_price FLOAT NOT NULL DEFAULT 60.0",
+        "moq": "ALTER TABLE products ADD COLUMN moq FLOAT NOT NULL DEFAULT 1.0",
+        "distributor_stock": "ALTER TABLE products ADD COLUMN distributor_stock FLOAT NOT NULL DEFAULT 500.0",
+        "lead_time_days": "ALTER TABLE products ADD COLUMN lead_time_days INTEGER NOT NULL DEFAULT 2",
+    }
+    with target_engine.begin() as conn:
+        for col, stmt in alter_stmts.items():
+            if col not in existing:
+                conn.execute(text(stmt))
+
+
 def init_db(target_engine=None) -> None:
     from app import models  # noqa: F401
 
-    Base.metadata.create_all(bind=target_engine or engine)
+    eng = target_engine or engine
+    Base.metadata.create_all(bind=eng)
+    _ensure_product_columns(eng)
 
 
 def get_db() -> Generator[Session, None, None]:

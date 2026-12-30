@@ -1,0 +1,38 @@
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.deps import require_shop
+from app.models import Product, Shop, User
+from app.schemas import ProductForecastOut, StockHealthResponseOut
+from app.services.forecast import compute_product_forecast
+from app.services.stock_health import compute_stock_health_for_shop
+
+router = APIRouter(tags=["analytics"])
+
+
+@router.get("/analytics/stock-health", response_model=StockHealthResponseOut)
+def get_stock_health(
+    persist: bool = Query(default=False),
+    shop_ctx: tuple[User, Shop] = Depends(require_shop),
+    db: Session = Depends(get_db),
+):
+    _, shop = shop_ctx
+    return compute_stock_health_for_shop(db, shop.id, persist_audit=persist)
+
+
+@router.get("/forecast/{product_id}", response_model=ProductForecastOut)
+def get_product_forecast(
+    product_id: int,
+    persist: bool = Query(default=False),
+    shop_ctx: tuple[User, Shop] = Depends(require_shop),
+    db: Session = Depends(get_db),
+):
+    _, shop = shop_ctx
+    product = db.query(Product).filter(Product.id == product_id).first()
+    if product is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Product not found",
+        )
+    return compute_product_forecast(db, shop.id, product, persist_history=persist)

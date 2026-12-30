@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 
 from app.config import get_settings
 from app.database import init_db
-from app.routes import auth, invoices, orders, products, voice
+from app.routes import analytics, auth, insights, invoices, orders, products, smartcash, voice
 from app.schemas import HealthOut
 
 logging.basicConfig(
@@ -75,6 +75,9 @@ def create_app() -> FastAPI:
     app.include_router(voice.router)
     app.include_router(orders.router)
     app.include_router(invoices.router)
+    app.include_router(analytics.router)
+    app.include_router(smartcash.router)
+    app.include_router(insights.router)
 
     return app
 

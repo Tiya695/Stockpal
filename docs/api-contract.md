@@ -174,3 +174,27 @@ with HTTP status `400`, `401`, `403`, `422`, or `429`.
 ```json
 {"added": 12, "errors": ["Row 4: unknown product 'xyz'"]}
 ```
+
+---
+
+## Round 2 Intelligence Endpoints (Phase 1)
+
+### `GET /analytics/stock-health`
+- **Auth**: Bearer token (shop)
+- **Query**: `persist` (bool, optional)
+- **Response `200`**: `{"summary": {...}, "items": [...]}` with `current_stock`, `avg_daily_consumption`, `demand_std`, `predicted_demand_3d`, `predicted_demand_7d`, `predicted_demand_14d`, `safety_stock`, `days_until_stockout`, `estimated_stockout_date`, `stockout_probability`, `risk_level`, `status` (`critical | low_stock | healthy | overstocked`), `recommended_qty`, `confidence`, `is_estimate`, `reason`, `missing_info`.
+
+### `GET /forecast/{product_id}`
+- **Auth**: Bearer token (shop)
+- **Response `200`**: Multi-model backtest comparison (`four_week_avg`, `simple_moving_average`, `weighted_moving_average`, `exponential_smoothing`, `damped_linear_trend`), real `mae` / `rmse` / `wape`, `selected_model`, 3/7/14-day horizons, `historical_series`, and `reason`.
+
+### `POST /smartcash/optimise`
+- **Auth**: Bearer token (shop)
+- **Body**: `{"budget": 5000, "scenario": "balanced", "include_all_scenarios": true}`
+- **Response `200`**: Optimised purchasing plan for `emergency`, `balanced`, and `full` scenarios with `total_cost <= budget`, `remaining_budget`, `selected_items`, and `excluded_items` with exclusion reasons.
+
+### `POST /insights/explain`
+- **Auth**: Bearer token (shop)
+- **Body**: `{"product_id": 1, "language": "en"}` (`en | hinglish | hi`)
+- **Response `200`**: Grounded explanations with `why_recommended`, `historical_basis`, `consequence_if_skipped`, `demand_trend`, `confidence`, `missing_info`, `mode` (`ai | deterministic`), and `facts`.
+

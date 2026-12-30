@@ -1,5 +1,5 @@
-from datetime import datetime
-from typing import Literal, Optional
+from datetime import date, datetime
+from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, Field
 
@@ -55,6 +55,13 @@ class ProductOut(BaseModel):
     name: str
     unit: str
     aliases: list[str]
+    category: str = "staple"
+    cost_price: float = 50.0
+    selling_price: float = 60.0
+    moq: float = 1.0
+    distributor_stock: float = 500.0
+    lead_time_days: int = 2
+    max_sensible_qty: float = 100.0
 
 
 class SuggestionOut(BaseModel):
@@ -131,3 +138,168 @@ class OrderPatchOut(BaseModel):
 class InvoiceUploadOut(BaseModel):
     added: int
     errors: list[str]
+
+
+# --- Phase 1 Intelligence Schemas ---
+
+
+class ModelBacktestScoreOut(BaseModel):
+    model: str
+    mae: float
+    rmse: float
+    wape: float
+    weekly_prediction: float
+
+
+class HorizonForecastOut(BaseModel):
+    horizon_days: int
+    predicted_qty: float
+
+
+class HistoryPointOut(BaseModel):
+    date: date
+    qty: float
+
+
+class ProductForecastOut(BaseModel):
+    product_id: int
+    product_name: str
+    unit: str
+    data_points: int
+    is_estimate: bool
+    confidence: Literal["high", "medium", "low"]
+    missing_info: list[str] = Field(default_factory=list)
+    selected_model: str
+    baseline_model: str = "four_week_avg"
+    trend_pct: float
+    trend_direction: Literal["increasing", "stable", "decreasing", "insufficient_data"]
+    weekly_forecast: float
+    horizons: list[HorizonForecastOut]
+    model_comparison: list[ModelBacktestScoreOut]
+    historical_series: list[HistoryPointOut]
+    reason: str
+
+
+class StockHealthItemOut(BaseModel):
+    product_id: int
+    name: str
+    unit: str
+    category: str
+    cost_price: float
+    selling_price: float
+    moq: float
+    distributor_stock: float
+    lead_time_days: int
+    current_stock: float
+    avg_daily_consumption: float
+    demand_std: float
+    predicted_demand_3d: float
+    predicted_demand_7d: float
+    predicted_demand_14d: float
+    safety_stock: float
+    days_until_stockout: Optional[float] = None
+    estimated_stockout_date: Optional[date] = None
+    stockout_probability: float
+    risk_level: Literal["critical", "high", "medium", "low"]
+    status: Literal["critical", "low_stock", "healthy", "overstocked"]
+    recommended_qty: int
+    confidence: Literal["high", "medium", "low"]
+    is_estimate: bool
+    reason: str
+    missing_info: list[str] = Field(default_factory=list)
+
+
+class StockHealthSummaryOut(BaseModel):
+    total_products: int
+    tracked_products: int
+    critical_count: int
+    low_stock_count: int
+    healthy_count: int
+    overstocked_count: int
+    stockout_within_3d: int
+    stockout_within_7d: int
+    pending_orders_count: int
+    expected_deliveries_count: int
+    estimated_inventory_value: float
+    health_score: int
+
+
+class StockHealthResponseOut(BaseModel):
+    summary: StockHealthSummaryOut
+    items: list[StockHealthItemOut]
+
+
+class SmartCashOptimiseIn(BaseModel):
+    budget: float = Field(gt=0, le=10_000_000)
+    scenario: Literal["emergency", "balanced", "full"] = "balanced"
+    include_all_scenarios: bool = True
+
+
+class SmartCashItemOut(BaseModel):
+    product_id: int
+    name: str
+    unit: str
+    qty: float
+    recommended_qty: float
+    unit_cost: float
+    selling_price: float
+    line_cost: float
+    estimated_profit: float
+    urgency_score: float
+    status: Literal["critical", "low_stock", "healthy", "overstocked"]
+    priority_rank: int
+    reason: str
+
+
+class SmartCashExcludedOut(BaseModel):
+    product_id: int
+    name: str
+    unit: str
+    needed_qty: float
+    min_cost_required: float
+    reason: str
+
+
+class SmartCashScenarioOut(BaseModel):
+    scenario: Literal["emergency", "balanced", "full"]
+    label: str
+    budget: float
+    total_cost: float
+    remaining_budget: float
+    total_estimated_profit: float
+    selected_items: list[SmartCashItemOut]
+    excluded_items: list[SmartCashExcludedOut]
+
+
+class SmartCashOptimiseOut(BaseModel):
+    budget: float
+    active_scenario: SmartCashScenarioOut
+    scenarios: dict[str, SmartCashScenarioOut] = Field(default_factory=dict)
+
+
+class InsightExplainIn(BaseModel):
+    product_id: Optional[int] = None
+    language: Literal["en", "hinglish", "hi"] = "en"
+    budget: Optional[float] = Field(default=None, gt=0)
+
+
+class ProductInsightOut(BaseModel):
+    product_id: int
+    product_name: str
+    unit: str
+    why_recommended: str
+    historical_basis: str
+    consequence_if_skipped: str
+    demand_trend: str
+    trend_pct: float
+    confidence: Literal["high", "medium", "low"]
+    missing_info: list[str]
+    mode: Literal["ai", "deterministic"]
+    explanation: str
+    facts: dict[str, Any] = Field(default_factory=dict)
+
+
+class InsightExplainOut(BaseModel):
+    mode: Literal["ai", "deterministic"]
+    language: Literal["en", "hinglish", "hi"]
+    insights: list[ProductInsightOut]

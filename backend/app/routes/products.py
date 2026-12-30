@@ -17,7 +17,19 @@ def list_products(
 ):
     products = db.query(Product).order_by(Product.id.asc()).all()
     return [
-        ProductOut(id=p.id, name=p.name, unit=p.unit, aliases=p.aliases or [])
+        ProductOut(
+            id=p.id,
+            name=p.name,
+            unit=p.unit,
+            aliases=p.aliases or [],
+            category=p.category or "staple",
+            cost_price=float(p.cost_price or 50.0),
+            selling_price=float(p.selling_price or 60.0),
+            moq=float(p.moq or 1.0),
+            distributor_stock=float(p.distributor_stock or 500.0),
+            lead_time_days=int(p.lead_time_days or 2),
+            max_sensible_qty=float(p.max_sensible_qty or 100.0),
+        )
         for p in products
     ]
 

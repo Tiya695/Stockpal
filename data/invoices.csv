@@ -1,0 +1,205 @@
+shop_phone,date,product,qty,unit,note
+9876543210,2026-10-09,Rice,14,kg,synthetic
+9876543210,2026-10-09,Wheat Flour,22,kg,synthetic
+9876543210,2026-10-09,Sugar,9,kg,synthetic
+9876543210,2026-10-09,Oil,8,l,synthetic
+9876543210,2026-10-09,Toor Dal,5,kg,synthetic
+9876543210,2026-10-09,Salt,5,kg,synthetic
+9876543210,2026-10-09,Bajra,3,kg,synthetic
+9876543210,2026-10-09,Moong Dal,4,kg,synthetic
+9876543210,2026-10-09,Spinach,6,bundle,synthetic
+9876543210,2026-10-09,Tea,4,packet,synthetic
+9876543210,2026-10-16,Rice,15,kg,synthetic
+9876543210,2026-10-16,Wheat Flour,24,kg,synthetic
+9876543210,2026-10-16,Sugar,10,kg,synthetic
+9876543210,2026-10-16,Oil,8,l,synthetic
+9876543210,2026-10-16,Toor Dal,6,kg,synthetic
+9876543210,2026-10-16,Salt,5,kg,synthetic
+9876543210,2026-10-16,Bajra,4,kg,synthetic
+9876543210,2026-10-16,Moong Dal,4,kg,synthetic
+9876543210,2026-10-16,Spinach,7,bundle,synthetic
+9876543210,2026-10-16,Tea,4,packet,synthetic
+9876543210,2026-10-23,Rice,14,kg,synthetic
+9876543210,2026-10-23,Wheat Flour,22,kg,synthetic
+9876543210,2026-10-23,Sugar,9,kg,synthetic
+9876543210,2026-10-23,Oil,9,l,synthetic
+9876543210,2026-10-23,Toor Dal,6,kg,synthetic
+9876543210,2026-10-23,Salt,4,kg,synthetic
+9876543210,2026-10-23,Bajra,3,kg,synthetic
+9876543210,2026-10-23,Moong Dal,5,kg,synthetic
+9876543210,2026-10-23,Spinach,6,bundle,synthetic
+9876543210,2026-10-23,Tea,5,packet,synthetic
+9876543210,2026-10-30,Rice,16,kg,synthetic
+9876543210,2026-10-30,Wheat Flour,25,kg,synthetic
+9876543210,2026-10-30,Sugar,11,kg,synthetic
+9876543210,2026-10-30,Oil,8,l,synthetic
+9876543210,2026-10-30,Toor Dal,5,kg,synthetic
+9876543210,2026-10-30,Salt,5,kg,synthetic
+9876543210,2026-10-30,Bajra,4,kg,synthetic
+9876543210,2026-10-30,Moong Dal,4,kg,synthetic
+9876543210,2026-10-30,Spinach,8,bundle,synthetic
+9876543210,2026-10-30,Tea,4,packet,synthetic
+9876543210,2026-11-06,Rice,15,kg,synthetic
+9876543210,2026-11-06,Wheat Flour,24,kg,synthetic
+9876543210,2026-11-06,Sugar,10,kg,synthetic
+9876543210,2026-11-06,Oil,7,l,synthetic
+9876543210,2026-11-06,Toor Dal,6,kg,synthetic
+9876543210,2026-11-06,Salt,5,kg,synthetic
+9876543210,2026-11-06,Bajra,4,kg,synthetic
+9876543210,2026-11-06,Moong Dal,5,kg,synthetic
+9876543210,2026-11-06,Spinach,7,bundle,synthetic
+9876543210,2026-11-06,Tea,4,packet,synthetic
+9876543210,2026-11-13,Rice,17,kg,synthetic
+9876543210,2026-11-13,Wheat Flour,25,kg,synthetic
+9876543210,2026-11-13,Sugar,10,kg,synthetic
+9876543210,2026-11-13,Oil,8,l,synthetic
+9876543210,2026-11-13,Toor Dal,7,kg,synthetic
+9876543210,2026-11-13,Salt,6,kg,synthetic
+9876543210,2026-11-13,Bajra,5,kg,synthetic
+9876543210,2026-11-13,Moong Dal,5,kg,synthetic
+9876543210,2026-11-13,Spinach,8,bundle,synthetic
+9876543210,2026-11-13,Tea,5,packet,synthetic
+9876543210,2026-11-20,Rice,16,kg,synthetic
+9876543210,2026-11-20,Wheat Flour,26,kg,synthetic
+9876543210,2026-11-20,Sugar,9,kg,synthetic
+9876543210,2026-11-20,Oil,8,l,synthetic
+9876543210,2026-11-20,Toor Dal,6,kg,synthetic
+9876543210,2026-11-20,Salt,5,kg,synthetic
+9876543210,2026-11-20,Bajra,5,kg,synthetic
+9876543210,2026-11-20,Moong Dal,4,kg,synthetic
+9876543210,2026-11-20,Spinach,7,bundle,synthetic
+9876543210,2026-11-20,Tea,4,packet,synthetic
+9876543210,2026-11-27,Rice,18,kg,synthetic
+9876543210,2026-11-27,Wheat Flour,25,kg,synthetic
+9876543210,2026-11-27,Sugar,10,kg,synthetic
+9876543210,2026-11-27,Oil,9,l,synthetic
+9876543210,2026-11-27,Toor Dal,6,kg,synthetic
+9876543210,2026-11-27,Salt,5,kg,synthetic
+9876543210,2026-11-27,Bajra,5,kg,synthetic
+9876543210,2026-11-27,Moong Dal,5,kg,synthetic
+9876543210,2026-11-27,Spinach,8,bundle,synthetic
+9876543210,2026-11-27,Tea,5,packet,synthetic
+9876543210,2026-12-04,Rice,18,kg,synthetic
+9876543210,2026-12-04,Wheat Flour,25,kg,synthetic
+9876543210,2026-12-04,Sugar,11,kg,synthetic
+9876543210,2026-12-04,Oil,8,l,synthetic
+9876543210,2026-12-04,Toor Dal,7,kg,synthetic
+9876543210,2026-12-04,Salt,5,kg,synthetic
+9876543210,2026-12-04,Bajra,6,kg,synthetic
+9876543210,2026-12-04,Moong Dal,5,kg,synthetic
+9876543210,2026-12-04,Spinach,9,bundle,synthetic
+9876543210,2026-12-04,Tea,4,packet,synthetic
+9876543210,2026-12-11,Rice,19,kg,synthetic
+9876543210,2026-12-11,Wheat Flour,26,kg,synthetic
+9876543210,2026-12-11,Sugar,10,kg,synthetic
+9876543210,2026-12-11,Oil,8,l,synthetic
+9876543210,2026-12-11,Toor Dal,7,kg,synthetic
+9876543210,2026-12-11,Salt,5,kg,synthetic
+9876543210,2026-12-11,Bajra,6,kg,synthetic
+9876543210,2026-12-11,Moong Dal,6,kg,synthetic
+9876543210,2026-12-11,Spinach,8,bundle,synthetic
+9876543210,2026-12-11,Tea,5,packet,synthetic
+9876543210,2026-12-18,Rice,20,kg,synthetic
+9876543210,2026-12-18,Wheat Flour,27,kg,synthetic
+9876543210,2026-12-18,Sugar,11,kg,synthetic
+9876543210,2026-12-18,Oil,8,l,synthetic
+9876543210,2026-12-18,Toor Dal,8,kg,synthetic
+9876543210,2026-12-18,Salt,6,kg,synthetic
+9876543210,2026-12-18,Bajra,7,kg,synthetic
+9876543210,2026-12-18,Moong Dal,6,kg,synthetic
+9876543210,2026-12-18,Spinach,9,bundle,synthetic
+9876543210,2026-12-18,Tea,5,packet,synthetic
+9876543210,2026-12-25,Rice,22,kg,synthetic
+9876543210,2026-12-25,Wheat Flour,26,kg,synthetic
+9876543210,2026-12-25,Sugar,10,kg,synthetic
+9876543210,2026-12-25,Oil,7,l,synthetic
+9876543210,2026-12-25,Toor Dal,7,kg,synthetic
+9876543210,2026-12-25,Salt,5,kg,synthetic
+9876543210,2026-12-25,Bajra,7,kg,synthetic
+9876543210,2026-12-25,Moong Dal,6,kg,synthetic
+9876543210,2026-12-25,Spinach,9,bundle,synthetic
+9876543210,2026-12-25,Tea,5,packet,synthetic
+9876543213,2026-10-09,Rice,10,kg,synthetic
+9876543213,2026-10-09,Sugar,8,kg,synthetic
+9876543213,2026-10-09,Oil,6,l,synthetic
+9876543213,2026-10-09,Poha,5,kg,synthetic
+9876543213,2026-10-16,Rice,12,kg,synthetic
+9876543213,2026-10-16,Sugar,8,kg,synthetic
+9876543213,2026-10-16,Oil,6,l,synthetic
+9876543213,2026-10-16,Poha,5,kg,synthetic
+9876543213,2026-10-23,Rice,11,kg,synthetic
+9876543213,2026-10-23,Sugar,9,kg,synthetic
+9876543213,2026-10-23,Oil,7,l,synthetic
+9876543213,2026-10-23,Poha,6,kg,synthetic
+9876543213,2026-10-30,Rice,12,kg,synthetic
+9876543213,2026-10-30,Sugar,8,kg,synthetic
+9876543213,2026-10-30,Oil,6,l,synthetic
+9876543213,2026-10-30,Poha,5,kg,synthetic
+9876543213,2026-11-06,Rice,12,kg,synthetic
+9876543213,2026-11-06,Sugar,9,kg,synthetic
+9876543213,2026-11-06,Oil,6,l,synthetic
+9876543213,2026-11-06,Poha,6,kg,synthetic
+9876543213,2026-11-13,Rice,13,kg,synthetic
+9876543213,2026-11-13,Sugar,9,kg,synthetic
+9876543213,2026-11-13,Oil,7,l,synthetic
+9876543213,2026-11-13,Poha,6,kg,synthetic
+9876543213,2026-11-20,Rice,14,kg,synthetic
+9876543213,2026-11-20,Sugar,8,kg,synthetic
+9876543213,2026-11-20,Oil,7,l,synthetic
+9876543213,2026-11-20,Poha,7,kg,synthetic
+9876543213,2026-11-27,Rice,13,kg,synthetic
+9876543213,2026-11-27,Sugar,9,kg,synthetic
+9876543213,2026-11-27,Oil,6,l,synthetic
+9876543213,2026-11-27,Poha,6,kg,synthetic
+9876543213,2026-12-04,Rice,15,kg,synthetic
+9876543213,2026-12-04,Sugar,10,kg,synthetic
+9876543213,2026-12-04,Oil,7,l,synthetic
+9876543213,2026-12-04,Poha,7,kg,synthetic
+9876543213,2026-12-11,Rice,15,kg,synthetic
+9876543213,2026-12-11,Sugar,9,kg,synthetic
+9876543213,2026-12-11,Oil,8,l,synthetic
+9876543213,2026-12-11,Poha,7,kg,synthetic
+9876543213,2026-12-18,Rice,16,kg,synthetic
+9876543213,2026-12-18,Sugar,10,kg,synthetic
+9876543213,2026-12-18,Oil,7,l,synthetic
+9876543213,2026-12-18,Poha,8,kg,synthetic
+9876543213,2026-12-25,Rice,15,kg,synthetic
+9876543213,2026-12-25,Sugar,10,kg,synthetic
+9876543213,2026-12-25,Oil,8,l,synthetic
+9876543213,2026-12-25,Poha,8,kg,synthetic
+9876543214,2026-10-09,Rice,20,kg,synthetic
+9876543214,2026-10-09,Wheat Flour,18,kg,synthetic
+9876543214,2026-10-09,Toor Dal,7,kg,synthetic
+9876543214,2026-10-16,Rice,22,kg,synthetic
+9876543214,2026-10-16,Wheat Flour,18,kg,synthetic
+9876543214,2026-10-16,Toor Dal,8,kg,synthetic
+9876543214,2026-10-23,Rice,21,kg,synthetic
+9876543214,2026-10-23,Wheat Flour,20,kg,synthetic
+9876543214,2026-10-23,Toor Dal,7,kg,synthetic
+9876543214,2026-10-30,Rice,22,kg,synthetic
+9876543214,2026-10-30,Wheat Flour,19,kg,synthetic
+9876543214,2026-10-30,Toor Dal,8,kg,synthetic
+9876543214,2026-11-06,Rice,24,kg,synthetic
+9876543214,2026-11-06,Wheat Flour,20,kg,synthetic
+9876543214,2026-11-06,Toor Dal,8,kg,synthetic
+9876543214,2026-11-13,Rice,24,kg,synthetic
+9876543214,2026-11-13,Wheat Flour,20,kg,synthetic
+9876543214,2026-11-13,Toor Dal,9,kg,synthetic
+9876543214,2026-11-20,Rice,25,kg,synthetic
+9876543214,2026-11-20,Wheat Flour,22,kg,synthetic
+9876543214,2026-11-20,Toor Dal,8,kg,synthetic
+9876543214,2026-11-27,Rice,26,kg,synthetic
+9876543214,2026-11-27,Wheat Flour,21,kg,synthetic
+9876543214,2026-11-27,Toor Dal,9,kg,synthetic
+9876543214,2026-12-04,Rice,26,kg,synthetic
+9876543214,2026-12-04,Wheat Flour,22,kg,synthetic
+9876543214,2026-12-04,Toor Dal,9,kg,synthetic
+9876543214,2026-12-11,Rice,28,kg,synthetic
+9876543214,2026-12-11,Wheat Flour,22,kg,synthetic
+9876543214,2026-12-11,Toor Dal,10,kg,synthetic
+9876543214,2026-12-18,Rice,29,kg,synthetic
+9876543214,2026-12-18,Wheat Flour,24,kg,synthetic
+9876543214,2026-12-18,Toor Dal,10,kg,synthetic
+9876543214,2026-12-25,Rice,30,kg,synthetic
+9876543214,2026-12-25,Wheat Flour,23,kg,synthetic
+9876543214,2026-12-25,Toor Dal,10,kg,synthetic
