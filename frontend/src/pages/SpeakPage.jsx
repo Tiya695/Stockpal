@@ -15,6 +15,9 @@ import ErrorBanner from "../components/ErrorBanner";
 
 const QUICK_SENTENCES = [
   "10 kilo rice bhejo",
+  "5 kilo bajra aur 3 kilo moong dal",
+  "2 kilo poha aur 5 kilo atta",
+  "2 gaddi palak aur 1 gaddi dhaniya",
   "Chawal khatam ho raha hai",
   "Sugar bhi daalo",
   "Tel nahi chahiye",
@@ -55,13 +58,14 @@ export default function SpeakPage({ products, onApplyVoiceItems }) {
     {
       id: "welcome",
       sender: "assistant",
-      text: "Namaste! Hold the mic button and speak your order in Hindi, Hinglish, or English (30 sec max), or type below.",
+      text: "Namaste! Tap or hold the mic to speak your order in Hindi, Hinglish, or English (30 sec max), or type any grain, dal, or green below.",
       items: [],
     },
   ]);
   const [textInput, setTextInput] = useState("");
   const [recording, setRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
+  const [livePreview, setLivePreview] = useState("");
   const [micDenied, setMicDenied] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -71,7 +75,11 @@ export default function SpeakPage({ products, onApplyVoiceItems }) {
   const chunksRef = useRef([]);
   const timerRef = useRef(null);
   const streamRef = useRef(null);
+  const speechRecRef = useRef(null);
+  const liveTranscriptRef = useRef("");
+  const pressStartedAtRef = useRef(0);
   const chatEndRef = useRef(null);
+  const textInputRef = useRef(null);
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -80,6 +88,11 @@ export default function SpeakPage({ products, onApplyVoiceItems }) {
   useEffect(() => {
     return () => {
       clearInterval(timerRef.current);
+      try {
+        speechRecRef.current?.stop();
+      } catch {
+        // ignore
+      }
       streamRef.current?.getTracks().forEach((t) => t.stop());
     };
   }, []);
@@ -104,11 +117,34 @@ export default function SpeakPage({ products, onApplyVoiceItems }) {
     window.speechSynthesis.speak(utter);
   }
 
-  async function handleVoiceResult(payload) {
+  async function handleVoiceResult(payload, fallbackTranscript = "") {
     setLoading(true);
     setError("");
     try {
-      const res = await sendVoice(payload);
+      let res;
+      try {
+        res = await sendVoice(payload);
+      } catch (err) {
+        const msg = String(err?.message || "");
+        const isMissingKey =
+          msg.toLowerCase().includes("speech api key") ||
+          msg.toLowerCase().includes("not configured");
+
+        if (payload.file && isMissingKey) {
+          if (fallbackTranscript.trim()) {
+            res = await sendVoice({ text: fallbackTranscript.trim() });
+          } else {
+            setError(
+              "Live audio API key is not configured on this server yet. Speak in Chrome/Edge (browser voice) or type / tap a phrase below."
+            );
+            textInputRef.current?.focus();
+            return;
+          }
+        } else {
+          throw err;
+        }
+      }
+
       const replySummary = buildSpokenReply(res);
       setMessages((prev) => [
         ...prev,
@@ -136,14 +172,48 @@ export default function SpeakPage({ products, onApplyVoiceItems }) {
     }
   }
 
+  function startBrowserSpeechCapture() {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    liveTranscriptRef.current = "";
+    setLivePreview("");
+    if (!SpeechRec) return;
+
+    try {
+      const rec = new SpeechRec();
+      rec.lang = "hi-IN";
+      rec.interimResults = true;
+      rec.continuous = true;
+      rec.onresult = (event) => {
+        let combined = "";
+        for (let i = 0; i < event.results.length; i += 1) {
+          combined += event.results[i][0]?.transcript || "";
+        }
+        const cleaned = combined.trim();
+        liveTranscriptRef.current = cleaned;
+        setLivePreview(cleaned);
+      };
+      rec.onerror = () => {
+        // non-blocking; MediaRecorder still runs
+      };
+      rec.start();
+      speechRecRef.current = rec;
+    } catch {
+      speechRecRef.current = null;
+    }
+  }
+
   async function startRecording() {
     if (recording || loading) return;
     setError("");
+    pressStartedAtRef.current = Date.now();
+
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       setMicDenied(true);
       setError("Microphone recording is not supported in this browser. Please type your order below.");
+      textInputRef.current?.focus();
       return;
     }
+
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
@@ -157,17 +227,32 @@ export default function SpeakPage({ products, onApplyVoiceItems }) {
 
       recorder.onstop = async () => {
         clearInterval(timerRef.current);
+        try {
+          speechRecRef.current?.stop();
+        } catch {
+          // ignore
+        }
         stream.getTracks().forEach((t) => t.stop());
         setRecording(false);
         setSeconds(0);
+
+        await new Promise((r) => setTimeout(r, 250));
+        const capturedText = liveTranscriptRef.current.trim();
+        setLivePreview("");
+
         const type = recorder.mimeType || mimeType || "audio/webm";
         const ext = type.includes("mp4") ? "mp4" : type.includes("ogg") ? "ogg" : "webm";
         const blob = new Blob(chunksRef.current, { type });
-        if (blob.size < 200) return;
-        const file = new File([blob], `voice.${ext}`, { type });
-        await handleVoiceResult({ file });
+
+        if (blob.size >= 200) {
+          const file = new File([blob], `voice.${ext}`, { type });
+          await handleVoiceResult({ file }, capturedText);
+        } else if (capturedText) {
+          await handleVoiceResult({ text: capturedText });
+        }
       };
 
+      startBrowserSpeechCapture();
       recorderRef.current = recorder;
       recorder.start();
       setRecording(true);
@@ -184,6 +269,7 @@ export default function SpeakPage({ products, onApplyVoiceItems }) {
     } catch {
       setMicDenied(true);
       setError("Microphone permission was denied. You can type your order directly below.");
+      textInputRef.current?.focus();
     }
   }
 
@@ -193,6 +279,22 @@ export default function SpeakPage({ products, onApplyVoiceItems }) {
       recorderRef.current.stop();
     } else {
       setRecording(false);
+    }
+  }
+
+  function handleMicPointerDown() {
+    if (recording) {
+      stopRecording();
+      return;
+    }
+    startRecording();
+  }
+
+  function handleMicPointerUp() {
+    if (!recording) return;
+    const heldMs = Date.now() - pressStartedAtRef.current;
+    if (heldMs >= 350) {
+      stopRecording();
     }
   }
 
@@ -237,7 +339,7 @@ export default function SpeakPage({ products, onApplyVoiceItems }) {
       <ErrorBanner message={error} onDismiss={() => setError("")} />
 
       {/* Chat Thread */}
-      <div className="stockpal-shadow flex h-[420px] flex-col overflow-hidden rounded-[22px] border border-[#4C1526]/12 bg-white">
+      <div className="stockpal-shadow flex h-[430px] flex-col overflow-hidden rounded-[22px] border border-[#4C1526]/12 bg-white">
         <div className="flex-1 space-y-3 overflow-y-auto bg-[#FBF7EF]/70 p-4 sm:p-5">
           {messages.map((msg) => (
             <div
@@ -320,6 +422,13 @@ export default function SpeakPage({ products, onApplyVoiceItems }) {
               </div>
             </div>
           ))}
+          {recording && livePreview && (
+            <div className="flex justify-end">
+              <div className="rounded-2xl rounded-br-xs border border-[#E8B25A] bg-[#4C1526]/85 px-4 py-2 text-sm font-semibold text-[#FBF7EF]">
+                Listening: "{livePreview}"
+              </div>
+            </div>
+          )}
           {loading && (
             <div className="flex justify-start">
               <div className="rounded-2xl border border-[#4C1526]/12 bg-white px-4 py-3 text-base font-semibold text-[#6B4A54]">
@@ -330,20 +439,20 @@ export default function SpeakPage({ products, onApplyVoiceItems }) {
           <div ref={chatEndRef} />
         </div>
 
-        {/* Hold-to-record + Type Bar */}
+        {/* Tap or Hold Mic + Type Bar */}
         <div className="border-t border-[#4C1526]/10 bg-white p-3 sm:p-4">
           <div className="mb-3 flex flex-wrap items-center gap-3">
             <button
               type="button"
-              onMouseDown={startRecording}
-              onMouseUp={stopRecording}
+              onMouseDown={handleMicPointerDown}
+              onMouseUp={handleMicPointerUp}
               onTouchStart={(e) => {
                 e.preventDefault();
-                startRecording();
+                handleMicPointerDown();
               }}
               onTouchEnd={(e) => {
                 e.preventDefault();
-                stopRecording();
+                handleMicPointerUp();
               }}
               disabled={loading}
               className={`flex min-h-[52px] flex-1 items-center justify-center gap-2.5 rounded-full px-5 text-base font-extrabold transition ${
@@ -355,36 +464,27 @@ export default function SpeakPage({ products, onApplyVoiceItems }) {
               {recording ? (
                 <>
                   <Square className="h-5 w-5 fill-current" />
-                  <span>Release to send ({seconds}s / 30s)</span>
+                  <span>Listening... Tap to Send ({seconds}s / 30s)</span>
                 </>
               ) : (
                 <>
                   <Mic className="h-5 w-5 text-[#E8B25A]" />
-                  <span>Hold to Speak (30s max)</span>
+                  <span>Tap or Hold to Speak (30s max)</span>
                 </>
               )}
             </button>
-
-            {recording && (
-              <button
-                type="button"
-                onClick={stopRecording}
-                className="inline-flex min-h-[52px] items-center justify-center rounded-full border-2 border-rose-700 px-4 text-base font-bold text-rose-700"
-              >
-                Stop
-              </button>
-            )}
           </div>
 
           <form onSubmit={handleTextSubmit} className="flex items-center gap-2">
             <input
+              ref={textInputRef}
               type="text"
               value={textInput}
               onChange={(e) => setTextInput(e.target.value)}
               placeholder={
                 micDenied
-                  ? "Mic blocked — type order here (e.g. 10 kilo rice bhejo)"
-                  : "Or type in Hindi / Hinglish (e.g. 10 kilo rice bhejo)"
+                  ? "Mic blocked — type order here (e.g. 5 kilo bajra bhejo)"
+                  : "Or type in Hindi / Hinglish (e.g. 10 kilo rice bhejo, 5 kilo bajra)"
               }
               className="min-h-[48px] flex-1 rounded-xl border border-[#4C1526]/20 bg-[#FBF7EF]/60 px-4 text-base outline-none focus:border-[#4C1526] focus:bg-white"
             />
