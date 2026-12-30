@@ -25,13 +25,13 @@ def _parse_bool(val: str, default: bool = False) -> bool:
 
 def _parse_origins(raw: str) -> list[str]:
     if not raw:
-        return ["http://localhost:5173"]
+        return ["http://localhost:5173", "http://127.0.0.1:5173"]
     origins = []
     for item in raw.split(","):
         cleaned = item.strip().rstrip("/")
         if cleaned:
             origins.append(cleaned)
-    return origins or ["http://localhost:5173"]
+    return origins or ["http://localhost:5173", "http://127.0.0.1:5173"]
 
 
 @dataclass
@@ -60,7 +60,9 @@ class Settings:
         default_factory=lambda: os.getenv("LLM_MODEL", "gemini-2.5-flash").strip()
     )
     allowed_origins: list[str] = field(
-        default_factory=lambda: _parse_origins(os.getenv("ALLOWED_ORIGINS", "http://localhost:5173"))
+        default_factory=lambda: _parse_origins(
+            os.getenv("ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
+        )
     )
     demo_mode: bool = field(
         default_factory=lambda: _parse_bool(os.getenv("DEMO_MODE", "true"), default=True)
