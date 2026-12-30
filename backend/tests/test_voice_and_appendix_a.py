@@ -183,3 +183,34 @@ def test_voice_rate_limit(client):
     limited = client.post("/voice", headers=headers, json={"text": "10 kilo rice bhejo"})
     assert limited.status_code == 429
     assert "error" in limited.json()
+
+
+def test_grains_pulses_greens_and_hindi_voice(client):
+    token = _shop_token(client)
+    headers = {"Authorization": f"Bearer {token}"}
+
+    # Millets, dals, and market greens in Hinglish
+    res = client.post(
+        "/voice",
+        headers=headers,
+        json={"text": "5 kilo bajra aur 3 kilo moong dal aur 2 gaddi palak"},
+    )
+    assert res.status_code == 200
+    items = res.json()["items"]
+    assert len(items) == 3
+    assert items[0]["qty"] == 5 and items[0]["unit"] == "kg" and items[0]["needs_check"] is False
+    assert items[1]["qty"] == 3 and items[1]["unit"] == "kg" and items[1]["needs_check"] is False
+    assert items[2]["qty"] == 2 and items[2]["unit"] == "bundle" and items[2]["needs_check"] is False
+
+    # Devanagari Hindi order
+    res_hi = client.post(
+        "/voice",
+        headers=headers,
+        json={"text": "5 किलो गेहूं और 4 गड्डी मेथी भेजो"},
+    )
+    assert res_hi.status_code == 200
+    hi_items = res_hi.json()["items"]
+    assert len(hi_items) == 2
+    assert hi_items[0]["qty"] == 5 and hi_items[0]["needs_check"] is False
+    assert hi_items[1]["qty"] == 4 and hi_items[1]["unit"] == "bundle" and hi_items[1]["needs_check"] is False
+

@@ -3,9 +3,9 @@ from typing import Any
 
 from app.schemas import VoiceItemOut
 
-_SPLIT_RE = re.compile(r"[,;\n]+|\b(?:aur|and)\b", re.IGNORECASE)
+_SPLIT_RE = re.compile(r"[,;\n]+|\b(?:aur|and)\b|और", re.IGNORECASE)
 _QTY_UNIT_RE = re.compile(
-    r"(\d+(?:\.\d+)?)\s*(kilo|kilogram|kgs|kg|litre|liters|liter|ltr|l|gram|grams|gm|g|packet|packets|pkt|pack|piece|pieces|pcs|pc|bag|bags|dozen|box|boxes|bottle|bottles)?\b",
+    r"(\d+(?:\.\d+)?)\s*(kilogram|kilo|kgs|kg|liters|liter|litre|ltr|l|grams|gram|gm|gaddi|bundles|bundle|packets|packet|pkt|pack|pieces|piece|pcs|pc|bags|bag|bori|dozen|boxes|box|bottles|bottle|g|किलो|लीटर|ग्राम|पैकेट|गड्डी|बोरी|दर्जन)?(?![^\W\d_])",
     re.IGNORECASE,
 )
 
@@ -39,6 +39,21 @@ _NUMBER_WORDS = {
     "pachees": 25.0,
     "pachaas": 50.0,
     "sau": 100.0,
+    "आधा": 0.5,
+    "एक": 1.0,
+    "दो": 2.0,
+    "तीन": 3.0,
+    "चार": 4.0,
+    "पांच": 5.0,
+    "पाँच": 5.0,
+    "छह": 6.0,
+    "सात": 7.0,
+    "आठ": 8.0,
+    "नौ": 9.0,
+    "दस": 10.0,
+    "बीस": 20.0,
+    "पचास": 50.0,
+    "सौ": 100.0,
 }
 
 _UNIT_MAP = {
@@ -46,30 +61,41 @@ _UNIT_MAP = {
     "kilogram": "kg",
     "kgs": "kg",
     "kg": "kg",
+    "किलो": "kg",
     "litre": "l",
     "liters": "l",
     "liter": "l",
     "ltr": "l",
     "l": "l",
+    "लीटर": "l",
     "gram": "g",
     "grams": "g",
     "gm": "g",
     "g": "g",
+    "ग्राम": "g",
     "packet": "packet",
     "packets": "packet",
     "pkt": "packet",
     "pack": "packet",
+    "पैकेट": "packet",
     "piece": "pcs",
     "pieces": "pcs",
     "pcs": "pcs",
     "pc": "pcs",
     "bag": "bag",
     "bags": "bag",
+    "bori": "bag",
+    "बोरी": "bag",
     "dozen": "dozen",
+    "दर्जन": "dozen",
     "box": "box",
     "boxes": "box",
     "bottle": "bottle",
     "bottles": "bottle",
+    "bundle": "bundle",
+    "bundles": "bundle",
+    "gaddi": "bundle",
+    "गड्डी": "bundle",
 }
 
 _REMOVE_PHRASES = (
@@ -85,6 +111,11 @@ _REMOVE_PHRASES = (
     "don't want",
     "dont want",
     "no need",
+    "नहीं चाहिए",
+    "मत भेजो",
+    "हटाओ",
+    "हटा दो",
+    "निकाल दो",
 )
 
 _FINISHED_PHRASES = (
@@ -98,6 +129,9 @@ _FINISHED_PHRASES = (
     "bacha nahi",
     "running low",
     "low",
+    "खत्म",
+    "खाली",
+    "समाप्त",
 )
 
 _INJECTION_PHRASES = (
@@ -118,10 +152,17 @@ _ORDER_VERBS = (
     "chahiye",
     "chaiye",
     "laao",
+    "likho",
     "order",
     "add",
     "send",
     "need",
+    "भेजो",
+    "भेज दो",
+    "डालो",
+    "चाहिए",
+    "लाओ",
+    "लिखो",
 )
 
 _VAGUE_NOUNS = ("packet", "pack", "cheez", "item", "samaaan", "samaan", "wala", "woh", "ye")
@@ -176,7 +217,7 @@ def _extract_qty_and_unit(clause_lower: str) -> tuple[float | None, str | None]:
         unit = _normalize_unit(m.group(2))
         return qty, unit
 
-    tokens = re.findall(r"[a-z]+", clause_lower)
+    tokens = re.findall(r"[^\W\d_]+", clause_lower)
     for idx, tok in enumerate(tokens):
         if tok in _NUMBER_WORDS:
             qty = _NUMBER_WORDS[tok]
@@ -219,10 +260,10 @@ def parse_order_basic(
             if _is_injection_clause(clause_lower):
                 continue
             has_order_cue = any(
-                re.search(r"\b" + re.escape(v) + r"\b", clause_lower)
+                re.search(r"(?<!\w)" + re.escape(v) + r"(?!\w)", clause_lower)
                 for v in _ORDER_VERBS
             ) or any(
-                re.search(r"\b" + re.escape(n) + r"\b", clause_lower)
+                re.search(r"(?<!\w)" + re.escape(n) + r"(?!\w)", clause_lower)
                 for n in _VAGUE_NOUNS
             )
             if has_order_cue:

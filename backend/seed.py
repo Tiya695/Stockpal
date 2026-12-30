@@ -9,16 +9,69 @@ from app.models import Invoice, InvoiceLine, Product, Shop, User
 from app.security import hash_password, normalize_phone
 
 DEFAULT_PRODUCTS = [
-    {"name": "Rice", "unit": "kg", "aliases": ["chawal", "basmati", "rice"], "max_sensible_qty": 100.0},
-    {"name": "Sugar", "unit": "kg", "aliases": ["cheeni", "shakkar", "sugar"], "max_sensible_qty": 100.0},
-    {"name": "Oil", "unit": "l", "aliases": ["tel", "cooking oil", "mustard oil", "refined oil", "oil"], "max_sensible_qty": 100.0},
-    {"name": "Salt", "unit": "kg", "aliases": ["namak", "tata salt", "salt"], "max_sensible_qty": 100.0},
-    {"name": "Wheat Flour", "unit": "kg", "aliases": ["atta", "aata", "gehu atta", "flour"], "max_sensible_qty": 150.0},
-    {"name": "Toor Dal", "unit": "kg", "aliases": ["dal", "arhar", "toor", "tuvar dal"], "max_sensible_qty": 100.0},
-    {"name": "Tea", "unit": "packet", "aliases": ["chai", "chai patti", "tea"], "max_sensible_qty": 80.0},
-    {"name": "Milk", "unit": "l", "aliases": ["doodh", "dudh", "milk"], "max_sensible_qty": 100.0},
-    {"name": "Biscuits", "unit": "packet", "aliases": ["biscuit", "parle", "parle g"], "max_sensible_qty": 120.0},
-    {"name": "Soap", "unit": "pcs", "aliases": ["sabun", "bathing soap", "soap"], "max_sensible_qty": 120.0},
+    # Grains, millets, and flours
+    {"name": "Rice", "unit": "kg", "aliases": ["chawal", "basmati", "basmati rice", "sona masoori", "kolam", "parmal", "rice", "चावल", "बासमती"], "max_sensible_qty": 100.0},
+    {"name": "Wheat", "unit": "kg", "aliases": ["gehu", "gehun", "wheat", "lokwan", "sharbati", "गेहूं", "गेहूँ"], "max_sensible_qty": 150.0},
+    {"name": "Wheat Flour", "unit": "kg", "aliases": ["atta", "aata", "gehu atta", "chakki atta", "flour", "आटा"], "max_sensible_qty": 150.0},
+    {"name": "Maida", "unit": "kg", "aliases": ["maida", "refined flour", "all purpose flour", "मैदा"], "max_sensible_qty": 100.0},
+    {"name": "Suji", "unit": "kg", "aliases": ["suji", "sooji", "rava", "semolina", "सूजी", "रवा"], "max_sensible_qty": 100.0},
+    {"name": "Besan", "unit": "kg", "aliases": ["besan", "gram flour", "chana atta", "बेसन"], "max_sensible_qty": 100.0},
+    {"name": "Poha", "unit": "kg", "aliases": ["poha", "chivda", "flattened rice", "aval", "पोहा"], "max_sensible_qty": 100.0},
+    {"name": "Dalia", "unit": "kg", "aliases": ["dalia", "daliya", "broken wheat", "दलिया"], "max_sensible_qty": 100.0},
+    {"name": "Bajra", "unit": "kg", "aliases": ["bajra", "bajri", "pearl millet", "बाजरा"], "max_sensible_qty": 100.0},
+    {"name": "Jowar", "unit": "kg", "aliases": ["jowar", "jawar", "sorghum", "ज्वार"], "max_sensible_qty": 100.0},
+    {"name": "Ragi", "unit": "kg", "aliases": ["ragi", "nachni", "finger millet", "रागी", "नाचनी"], "max_sensible_qty": 100.0},
+    {"name": "Maize", "unit": "kg", "aliases": ["makka", "makki", "makka atta", "corn", "bhutta", "maize", "मक्का", "मक्की"], "max_sensible_qty": 100.0},
+    {"name": "Barley", "unit": "kg", "aliases": ["jau", "barley", "जौ"], "max_sensible_qty": 100.0},
+    {"name": "Oats", "unit": "kg", "aliases": ["oats", "jai", "ओट्स"], "max_sensible_qty": 80.0},
+    {"name": "Sabudana", "unit": "kg", "aliases": ["sabudana", "sago", "साबूदाना"], "max_sensible_qty": 80.0},
+    {"name": "Brown Rice", "unit": "kg", "aliases": ["brown rice", "bhura chawal", "ब्राउन राइस"], "max_sensible_qty": 100.0},
+    {"name": "Murmura", "unit": "kg", "aliases": ["murmura", "puffed rice", "laiya", "kurmura", "मुरमुरा", "लइया"], "max_sensible_qty": 80.0},
+    {"name": "Sattu", "unit": "kg", "aliases": ["sattu", "chana sattu", "सत्तू"], "max_sensible_qty": 80.0},
+    {"name": "Rajgira", "unit": "kg", "aliases": ["rajgira", "ramdana", "amaranth grain", "राजगीरा", "रामदाना"], "max_sensible_qty": 80.0},
+    {"name": "Kuttu", "unit": "kg", "aliases": ["kuttu", "buckwheat", "kuttu atta", "कुट्टू"], "max_sensible_qty": 80.0},
+    {"name": "Kangni", "unit": "kg", "aliases": ["kangni", "foxtail millet", "kakum", "कंगनी"], "max_sensible_qty": 80.0},
+    {"name": "Quinoa", "unit": "kg", "aliases": ["quinoa", "क्विनोआ"], "max_sensible_qty": 60.0},
+    {"name": "Makhana", "unit": "kg", "aliases": ["makhana", "fox nuts", "lotus seeds", "मखाना"], "max_sensible_qty": 50.0},
+    # Pulses and dals
+    {"name": "Toor Dal", "unit": "kg", "aliases": ["dal", "arhar", "toor", "tuvar dal", "arhar dal", "तूर दाल", "अरहर दाल", "दाल"], "max_sensible_qty": 100.0},
+    {"name": "Moong Dal", "unit": "kg", "aliases": ["moong", "mung", "moong dal", "hari moong", "sabut moong", "मूंग", "मूंग दाल"], "max_sensible_qty": 100.0},
+    {"name": "Masoor Dal", "unit": "kg", "aliases": ["masoor", "masur", "masoor dal", "lal dal", "मसूर", "मसूर दाल"], "max_sensible_qty": 100.0},
+    {"name": "Chana Dal", "unit": "kg", "aliases": ["chana dal", "bengal gram", "चना दाल"], "max_sensible_qty": 100.0},
+    {"name": "Urad Dal", "unit": "kg", "aliases": ["urad", "udad", "urad dal", "kali dal", "उड़द", "उड़द दाल"], "max_sensible_qty": 100.0},
+    {"name": "Rajma", "unit": "kg", "aliases": ["rajma", "kidney beans", "राजमा"], "max_sensible_qty": 100.0},
+    {"name": "Kabuli Chana", "unit": "kg", "aliases": ["kabuli chana", "chhole", "chole", "chickpeas", "safed chana", "काबुली चना", "छोले"], "max_sensible_qty": 100.0},
+    {"name": "Kala Chana", "unit": "kg", "aliases": ["kala chana", "chana", "desi chana", "काला चना", "चना"], "max_sensible_qty": 100.0},
+    {"name": "Soyabean", "unit": "kg", "aliases": ["soyabean", "soybean", "soya", "soya chunks", "सोयाबीन"], "max_sensible_qty": 100.0},
+    # Market greens and fresh produce
+    {"name": "Spinach", "unit": "bundle", "aliases": ["palak", "spinach", "saag", "greens", "पालक", "साग"], "max_sensible_qty": 80.0},
+    {"name": "Coriander Leaves", "unit": "bundle", "aliases": ["hara dhaniya", "kothmir", "coriander leaves", "dhaniya patta", "हरा धनिया", "धनिया"], "max_sensible_qty": 80.0},
+    {"name": "Fenugreek Leaves", "unit": "bundle", "aliases": ["methi", "methi patta", "kasuri methi", "fenugreek", "मेथी"], "max_sensible_qty": 80.0},
+    {"name": "Mint Leaves", "unit": "bundle", "aliases": ["pudina", "mint", "mint leaves", "पुदीना"], "max_sensible_qty": 80.0},
+    {"name": "Mustard Greens", "unit": "bundle", "aliases": ["sarson", "sarson saag", "mustard greens", "सरसों", "सरसों साग"], "max_sensible_qty": 80.0},
+    {"name": "Bathua", "unit": "bundle", "aliases": ["bathua", "bathua saag", "chenopodium", "बथुआ"], "max_sensible_qty": 80.0},
+    {"name": "Amaranth Leaves", "unit": "bundle", "aliases": ["chaulai", "lal saag", "amaranth leaves", "चौलाई", "लाल साग"], "max_sensible_qty": 80.0},
+    {"name": "Curry Leaves", "unit": "bundle", "aliases": ["kadi patta", "curry patta", "curry leaves", "मीठा नीम", "कड़ी पत्ता"], "max_sensible_qty": 80.0},
+    {"name": "Cabbage", "unit": "kg", "aliases": ["patta gobhi", "band gobhi", "cabbage", "पत्ता गोभी", "बंद गोभी"], "max_sensible_qty": 100.0},
+    {"name": "Cauliflower", "unit": "kg", "aliases": ["phool gobhi", "gobhi", "cauliflower", "फूल गोभी", "गोभी"], "max_sensible_qty": 100.0},
+    {"name": "Okra", "unit": "kg", "aliases": ["bhindi", "okra", "ladyfinger", "भिंडी"], "max_sensible_qty": 100.0},
+    {"name": "Green Peas", "unit": "kg", "aliases": ["matar", "hara matar", "green peas", "peas", "मटर"], "max_sensible_qty": 100.0},
+    {"name": "Potato", "unit": "kg", "aliases": ["aloo", "alu", "potato", "batata", "आलू"], "max_sensible_qty": 150.0},
+    {"name": "Onion", "unit": "kg", "aliases": ["pyaz", "pyaaz", "kanda", "onion", "प्याज", "प्याज़"], "max_sensible_qty": 150.0},
+    {"name": "Tomato", "unit": "kg", "aliases": ["tamatar", "tomato", "टमाटर"], "max_sensible_qty": 100.0},
+    {"name": "Green Chilli", "unit": "kg", "aliases": ["hari mirch", "mirchi", "green chilli", "chilli", "हरी मिर्च", "मिर्च"], "max_sensible_qty": 50.0},
+    # Everyday kirana staples
+    {"name": "Sugar", "unit": "kg", "aliases": ["cheeni", "chini", "shakkar", "sugar", "चीनी", "शक्कर"], "max_sensible_qty": 100.0},
+    {"name": "Jaggery", "unit": "kg", "aliases": ["gud", "gur", "jaggery", "गुड़"], "max_sensible_qty": 100.0},
+    {"name": "Oil", "unit": "l", "aliases": ["tel", "cooking oil", "mustard oil", "refined oil", "sarson tel", "oil", "तेल"], "max_sensible_qty": 100.0},
+    {"name": "Ghee", "unit": "l", "aliases": ["ghee", "desi ghee", "घी"], "max_sensible_qty": 60.0},
+    {"name": "Salt", "unit": "kg", "aliases": ["namak", "tata salt", "salt", "नमक"], "max_sensible_qty": 100.0},
+    {"name": "Tea", "unit": "packet", "aliases": ["chai", "chai patti", "tea", "चाय", "चाय पत्ती"], "max_sensible_qty": 80.0},
+    {"name": "Milk", "unit": "l", "aliases": ["doodh", "dudh", "milk", "दूध"], "max_sensible_qty": 100.0},
+    {"name": "Biscuits", "unit": "packet", "aliases": ["biscuit", "parle", "parle g", "बिस्कुट"], "max_sensible_qty": 120.0},
+    {"name": "Soap", "unit": "pcs", "aliases": ["sabun", "bathing soap", "soap", "साबुन"], "max_sensible_qty": 120.0},
+    {"name": "Turmeric", "unit": "kg", "aliases": ["haldi", "turmeric", "हल्दी"], "max_sensible_qty": 50.0},
+    {"name": "Cumin", "unit": "kg", "aliases": ["jeera", "zeera", "cumin", "जीरा"], "max_sensible_qty": 50.0},
 ]
 
 DEMO_DISTRIBUTOR = {
@@ -82,6 +135,11 @@ def _ensure_products(db: Session, data_dir: Path) -> dict[str, Product]:
             )
             db.add(existing)
             db.flush()
+        else:
+            existing.unit = entry["unit"]
+            existing.aliases = entry["aliases"]
+            existing.max_sensible_qty = entry.get("max_sensible_qty", existing.max_sensible_qty)
+            db.add(existing)
         by_name[existing.name.lower()] = existing
         for alias in existing.aliases or []:
             by_name.setdefault(str(alias).lower(), existing)
