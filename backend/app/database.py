@@ -42,7 +42,7 @@ def _ensure_additive_migrations(target_engine) -> None:
             "moq": "ALTER TABLE products ADD COLUMN moq FLOAT NOT NULL DEFAULT 1.0",
             "distributor_stock": "ALTER TABLE products ADD COLUMN distributor_stock FLOAT NOT NULL DEFAULT 500.0",
             "lead_time_days": "ALTER TABLE products ADD COLUMN lead_time_days INTEGER NOT NULL DEFAULT 2",
-            "is_verified_price": "ALTER TABLE products ADD COLUMN is_verified_price BOOLEAN NOT NULL DEFAULT 1",
+            "is_verified_price": "ALTER TABLE products ADD COLUMN is_verified_price BOOLEAN NOT NULL DEFAULT true",
             "created_by_shop_id": "ALTER TABLE products ADD COLUMN created_by_shop_id INTEGER",
         },
     )
@@ -55,7 +55,7 @@ def _ensure_additive_migrations(target_engine) -> None:
             "moq": "ALTER TABLE shop_inventories ADD COLUMN moq FLOAT NOT NULL DEFAULT 1.0",
             "lead_time_days": "ALTER TABLE shop_inventories ADD COLUMN lead_time_days INTEGER NOT NULL DEFAULT 2",
             "reorder_point": "ALTER TABLE shop_inventories ADD COLUMN reorder_point FLOAT",
-            "price_verified": "ALTER TABLE shop_inventories ADD COLUMN price_verified BOOLEAN NOT NULL DEFAULT 0",
+            "price_verified": "ALTER TABLE shop_inventories ADD COLUMN price_verified BOOLEAN NOT NULL DEFAULT false",
             "supplier_name": "ALTER TABLE shop_inventories ADD COLUMN supplier_name VARCHAR(120)",
         },
     )

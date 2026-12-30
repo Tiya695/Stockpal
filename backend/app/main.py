@@ -8,7 +8,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.config import get_settings
-from app.database import init_db
+from app.database import SessionLocal, init_db
+from app.models import Product
 from app.routes import (
     analytics,
     auth,
@@ -34,6 +35,20 @@ logger = logging.getLogger("stockpal")
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     init_db()
+    # Auto-bootstrap an empty deployment database (catalog + demo accounts if configured)
+    try:
+        db = SessionLocal()
+        if db.query(Product).count() == 0:
+            from seed import seed_database
+
+            seed_database(db)
+    except Exception as exc:
+        logger.warning("Startup seed check skipped: %s", exc)
+    finally:
+        try:
+            db.close()
+        except Exception:
+            pass
     yield
 
 

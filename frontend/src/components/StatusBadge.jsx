@@ -1,39 +1,38 @@
-const BADGE_MAP = {
+import { useLanguage } from "../i18n";
+
+const STYLE_MAP = {
   critical: {
-    label: "Critical",
-    cls: "border-rose-300 bg-rose-100 text-rose-900",
-    dot: "bg-rose-600",
+    cls: "border-red-200 bg-red-50 text-red-800",
+    dot: "bg-red-600",
   },
   low_stock: {
-    label: "Low stock",
-    cls: "border-amber-300 bg-amber-100 text-amber-950",
-    dot: "bg-amber-600",
+    cls: "border-amber-200 bg-amber-50 text-amber-900",
+    dot: "bg-amber-500",
   },
   healthy: {
-    label: "Healthy",
-    cls: "border-emerald-300 bg-emerald-100 text-emerald-900",
-    dot: "bg-emerald-600",
+    cls: "border-emerald-200 bg-[#E5EFE3] text-[#1E4D2B]",
+    dot: "bg-[#1E4D2B]",
   },
   overstocked: {
-    label: "Overstocked",
-    cls: "border-sky-300 bg-sky-100 text-sky-900",
-    dot: "bg-sky-600",
+    cls: "border-teal-200 bg-teal-50 text-teal-900",
+    dot: "bg-teal-600",
   },
   insufficient_data: {
-    label: "Needs history",
-    cls: "border-slate-300 bg-slate-100 text-slate-800",
-    dot: "bg-slate-500",
+    cls: "border-[#DCE3D5] bg-[#F5EFE0] text-[#4A584E]",
+    dot: "bg-[#7A877D]",
   },
 };
 
 export default function StatusBadge({ status }) {
-  const cfg = BADGE_MAP[status] || BADGE_MAP.insufficient_data;
+  const { t } = useLanguage();
+  const cfg = STYLE_MAP[status] || STYLE_MAP.insufficient_data;
+  const label = t.status?.[status] || t.status.insufficient_data;
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 text-xs font-extrabold uppercase tracking-wide ${cfg.cls}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 text-xs font-bold ${cfg.cls}`}
     >
       <span className={`h-2 w-2 rounded-full ${cfg.dot}`} aria-hidden="true" />
-      <span>{cfg.label}</span>
+      <span>{label}</span>
     </span>
   );
 }

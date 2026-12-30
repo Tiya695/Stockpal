@@ -229,7 +229,7 @@ export default function App() {
 
   if (booting) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#FBF7EF] text-lg font-bold text-[#4C1526]">
+      <div className="flex min-h-screen items-center justify-center bg-[#FBF7EC] text-lg font-bold text-[#1E4D2B]">
         Loading StockPal...
       </div>
     );

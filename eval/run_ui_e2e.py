@@ -11,7 +11,7 @@ def run():
     with sync_playwright() as p:
         browser = p.chromium.launch()
 
-        # 1. Desktop E2E flow: New Shop Onboarding + Regional Discovery + Demo Shop + Distributor
+        # 1. Desktop E2E flow: i18n (EN/HI) + New Shop Onboarding + Mahua + Demo Shop + Distributor
         ctx = browser.new_context(viewport={"width": 1280, "height": 800})
         page = ctx.new_page()
         page.on("pageerror", lambda e: errors.append(f"PAGEERROR: {e}"))
@@ -20,25 +20,32 @@ def run():
             lambda m: errors.append(f"CONSOLE {m.type}: {m.text}") if m.type == "error" else None,
         )
 
-        # A. Register a brand-new shopkeeper and verify clean empty onboarding
+        # Verify default English on Signup + switch to Hindi without erasing typed text, then back to English
         page.goto(f"{BASE_URL}/signup", wait_until="networkidle")
         page.fill("#signup-name", "E2E Kirana")
         page.fill("#signup-shop", "Fresh Mart E2E")
+        page.get_by_role("button", name="हिंदी").click()
+        page.wait_for_selector("text=नया दुकान खाता बनाएं")
+        assert page.input_value("#signup-name") == "E2E Kirana", "Switching to Hindi erased form input!"
+        page.get_by_role("button", name="English").click()
+        page.wait_for_selector("text=Create shop account")
+        assert page.input_value("#signup-name") == "E2E Kirana", "Switching back to English erased form input!"
+
         page.fill("#signup-phone", unique_phone)
         page.fill("#signup-password", "e2epass123")
         page.get_by_role("button", name="Sign up").click()
 
         page.wait_for_selector("text=Welcome to StockPal — Set up your real shop data")
 
-        # Verify strictly 6 shopkeeper primary nav items and zero standalone Insights/What-If links
+        # Verify horizontal top nav has strictly 6 shopkeeper primary nav links & no sidebar
         for label in ["Dashboard", "Inventory", "Speak", "Predict", "SmartCash", "Orders"]:
             assert page.get_by_role("link", name=label).first.is_visible(), f"Missing nav link: {label}"
         assert page.get_by_role("link", name="AI Insights").count() == 0, "Unexpected AI Insights nav link"
         assert page.get_by_role("link", name="What-If").count() == 0, "Unexpected What-If nav link"
 
-        # Predict shows honest insufficient-data message on fresh shop
+        # Predict shows honest empty state on fresh shop
         page.get_by_role("link", name="Predict").first.click()
-        page.wait_for_selector("text=Insufficient historical data for predictions")
+        page.wait_for_selector("text=Not enough sales or invoice history yet")
 
         # Inventory: add opening stock + verified wholesale cost price + reorder point
         page.get_by_role("link", name="Inventory").first.click()
@@ -52,45 +59,57 @@ def run():
 
         # Speak: unknown regional product ("Mahua") -> lookup & confirm -> recognized cleanly
         page.get_by_role("link", name="Speak").first.click()
-        page.wait_for_selector("text=Speak or type items")
+        page.wait_for_selector("text=Speak — Order by Voice")
         page.get_by_role("button", name="Mahua ke 5 kilo add karo").click()
         page.wait_for_selector("text=This product is not in your inventory yet")
         page.locator('button:has-text("Lookup / Add")').first.click()
-        page.wait_for_selector("text=not in your inventory yet")
+        page.wait_for_selector("text=is not in your inventory yet")
         page.wait_for_function("!document.body.innerText.includes('Checking catalog and trusted references...')")
         page.locator('button:has-text("Confirm & Save")').first.click()
         page.wait_for_selector("text=to your catalog for future voice orders")
 
-        # Repeat Mahua sentence: now recognized and ready for review
+        # Repeat Mahua sentence: now recognized and ready to order
         page.get_by_role("button", name="Mahua ke 5 kilo add karo").click()
-        page.wait_for_selector("text=Ready for review")
+        page.wait_for_selector("text=Ready to order")
+
+        # Switch to Hindi on top navbar and verify Hindi translation & persistence across reload, then restore English
+        page.get_by_role("button", name="हिंदी").first.click()
+        page.wait_for_selector("text=बोलें — आवाज़ से सामान मंगाएं")
+        page.reload(wait_until="networkidle")
+        page.wait_for_selector("text=बोलें — आवाज़ से सामान मंगाएं")
+        page.get_by_role("button", name="English").first.click()
+        page.wait_for_selector("text=Speak — Order by Voice")
 
         # SmartCash on fresh shop uses real verified Rice cost (₹60)
         page.get_by_role("link", name="SmartCash").first.click()
-        page.wait_for_selector("text=SmartCash — Verified Price & Budget Purchasing")
+        page.wait_for_selector("text=SmartCash — Plan Within Budget")
         page.get_by_role("button", name="₹3,000").click()
         page.wait_for_selector("text=Recommended Purchases (1)")
 
         # Log out -> login as Demo Shop
-        page.get_by_role("link", name="Profile").first.click()
+        page.get_by_role("link", name="Account Profile").click()
         page.get_by_role("button", name="Log out").click()
-        page.wait_for_selector("text=Log in to your account")
+        page.wait_for_selector("text=Log in to your shop")
         page.get_by_role("button", name="Demo Shop").click()
         page.wait_for_selector("text=Namaste, Ramesh Tiwari")
-        page.wait_for_selector("text=Verified Inventory Value")
+        page.wait_for_selector("text=Inventory Value")
 
-        # Demo Shop Predict: 3 / 7 / 14 days + walk-forward table + Hinglish toggle
+        # Demo Shop Predict: 3 / 7 / 14 days + optional advanced backtest toggle
         page.get_by_role("link", name="Predict").first.click()
-        page.wait_for_selector("text=Predictive Stock Intelligence")
-        page.wait_for_selector("text=Walk-Forward Backtest Comparison")
+        page.wait_for_selector("text=Predict — Stock Planning Ahead")
         page.get_by_role("button", name="14 Days").click()
-        page.get_by_role("button", name="hinglish", exact=True).click()
+        page.get_by_role("button", name="Show technical forecast details").click()
+        page.wait_for_selector("text=Model Backtest Comparison (Advanced)")
 
         # Demo Shop SmartCash: scenarios
         page.get_by_role("link", name="SmartCash").first.click()
         page.get_by_role("button", name="₹3,000").click()
         page.wait_for_selector("text=Recommended Purchases")
-        page.get_by_role("button", name="A. Emergency").click()
+        page.get_by_role("button", name="Emergency").first.click()
+
+        # Demo Shop Orders: simple list
+        page.get_by_role("link", name="Orders").first.click()
+        page.wait_for_selector("text=My Orders")
 
         # Demo Shop Speak: Hinglish grain/pulse input
         page.get_by_role("link", name="Speak").first.click()
@@ -98,9 +117,9 @@ def run():
         page.wait_for_selector("text=Bajra")
 
         # Log out -> Demo Distributor Collective Demand
-        page.get_by_role("link", name="Profile").first.click()
+        page.get_by_role("link", name="Account Profile").click()
         page.get_by_role("button", name="Log out").click()
-        page.wait_for_selector("text=Log in to your account")
+        page.wait_for_selector("text=Log in to your shop")
         page.get_by_role("button", name="Demo Distributor").click()
         page.wait_for_selector("text=Wholesale Command Centre")
         page.wait_for_selector("text=Collective Demand Across Participating Shops")
@@ -124,7 +143,7 @@ def run():
     if errors:
         print("UI ERRORS:", errors)
         sys.exit(1)
-    print("PLAYWRIGHT E2E PASSED (New Shop Onboarding + Mahua + 6-Nav + Demo Shop + Distributor + Mobile, 0 console errors)")
+    print("PLAYWRIGHT E2E PASSED (Cream+Green UI + EN/HI i18n + Onboarding + Mahua + 6-Nav + Distributor + Mobile, 0 console errors)")
 
 
 if __name__ == "__main__":

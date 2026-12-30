@@ -5,11 +5,7 @@ export default function DemandChart({
   unit = "kg",
 }) {
   if (!historicalSeries || historicalSeries.length === 0) {
-    return (
-      <div className="rounded-2xl border border-[#4C1526]/10 bg-[#FBF7EF]/60 p-6 text-center text-sm font-semibold text-[#6B4A54]">
-        Not enough historical points to plot a demand chart yet.
-      </div>
-    );
+    return null;
   }
 
   const horizonScaled =
@@ -20,47 +16,39 @@ export default function DemandChart({
       : predictedWeekly;
 
   const points = [
-    ...historicalSeries.slice(-10).map((pt) => ({
+    ...historicalSeries.slice(-7).map((pt) => ({
       label: pt.date.slice(5),
       val: Number(pt.qty),
       isForecast: false,
     })),
     {
-      label: `Next ${horizonDays}d`,
+      label: `+${horizonDays}d`,
       val: Number(horizonScaled.toFixed(1)),
       isForecast: true,
     },
   ];
 
   const maxVal = Math.max(1, ...points.map((p) => p.val)) * 1.18;
-  const width = 640;
-  const height = 210;
-  const padL = 36;
-  const padR = 16;
-  const padT = 18;
-  const padB = 34;
+  const width = 560;
+  const height = 180;
+  const padL = 34;
+  const padR = 14;
+  const padT = 16;
+  const padB = 30;
   const chartW = width - padL - padR;
   const chartH = height - padT - padB;
   const stepX = chartW / points.length;
-  const barW = Math.min(34, stepX * 0.58);
-
-  const lineCoords = points
-    .map((p, idx) => {
-      const cx = padL + idx * stepX + stepX / 2;
-      const cy = padT + chartH - (p.val / maxVal) * chartH;
-      return `${cx},${cy}`;
-    })
-    .join(" ");
+  const barW = Math.min(34, stepX * 0.56);
 
   return (
     <div className="w-full overflow-x-auto">
       <svg
         viewBox={`0 0 ${width} ${height}`}
-        className="h-52 w-full min-w-[460px]"
+        className="h-44 w-full min-w-[400px]"
         role="img"
-        aria-label="Historical consumption and predicted demand chart"
+        aria-label="Stock demand chart"
       >
-        {[0.25, 0.5, 0.75, 1].map((frac) => {
+        {[0.5, 1].map((frac) => {
           const y = padT + chartH * (1 - frac);
           const tickVal = Math.round(maxVal * frac);
           return (
@@ -70,7 +58,7 @@ export default function DemandChart({
                 y1={y}
                 x2={width - padR}
                 y2={y}
-                stroke="#4C1526"
+                stroke="#1E4D2B"
                 strokeOpacity="0.1"
                 strokeDasharray="3 3"
               />
@@ -79,7 +67,7 @@ export default function DemandChart({
                 y={y + 4}
                 textAnchor="end"
                 fontSize="10"
-                fill="#6B4A54"
+                fill="#5A685D"
                 fontWeight="600"
               >
                 {tickVal}
@@ -87,14 +75,6 @@ export default function DemandChart({
             </g>
           );
         })}
-
-        <polyline
-          fill="none"
-          stroke="#4C1526"
-          strokeWidth="2"
-          strokeOpacity="0.45"
-          points={lineCoords}
-        />
 
         {points.map((pt, idx) => {
           const barH = Math.max(4, (pt.val / maxVal) * chartH);
@@ -108,8 +88,8 @@ export default function DemandChart({
                 width={barW}
                 height={barH}
                 rx={6}
-                fill={pt.isForecast ? "#E8B25A" : "#4C1526"}
-                fillOpacity={pt.isForecast ? 0.95 : 0.84}
+                fill={pt.isForecast ? "#D97706" : "#6B9E78"}
+                fillOpacity={pt.isForecast ? 0.85 : 0.88}
               />
               <text
                 x={x + barW / 2}
@@ -117,17 +97,17 @@ export default function DemandChart({
                 textAnchor="middle"
                 fontSize="10"
                 fontWeight="700"
-                fill="#1C0D12"
+                fill="#1F2922"
               >
-                {pt.val}
+                {pt.val} {unit}
               </text>
               <text
                 x={x + barW / 2}
                 y={height - 10}
                 textAnchor="middle"
                 fontSize="10"
-                fontWeight={pt.isForecast ? "800" : "600"}
-                fill={pt.isForecast ? "#4C1526" : "#6B4A54"}
+                fontWeight="600"
+                fill={pt.isForecast ? "#1E4D2B" : "#5A685D"}
               >
                 {pt.label}
               </text>
@@ -135,16 +115,6 @@ export default function DemandChart({
           );
         })}
       </svg>
-      <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#6B4A54]">
-        <div className="flex items-center gap-4">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-xs bg-[#4C1526]" /> Historical Weekly ({unit})
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-xs bg-[#E8B25A]" /> Predicted Next {horizonDays} Days ({unit})
-          </span>
-        </div>
-      </div>
     </div>
   );
 }
