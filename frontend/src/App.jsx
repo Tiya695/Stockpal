@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { MotionConfig } from "framer-motion";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { clearAuthSession, getMe, getProducts, getStoredToken } from "./api";
 import Layout from "./components/Layout";
 import CsvUploadPage from "./pages/CsvUploadPage";
@@ -21,6 +22,14 @@ function newRequestId() {
     return crypto.randomUUID();
   }
   return `req-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
+function ScrollToTopOnNavigate() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, [pathname]);
+  return null;
 }
 
 export default function App() {
@@ -229,7 +238,7 @@ export default function App() {
 
   if (booting) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#FBF7EC] text-lg font-bold text-[#1E4D2B]">
+      <div className="flex min-h-screen items-center justify-center bg-[#F5F4F0] text-lg font-semibold text-[#B91C1C]">
         Loading StockPal...
       </div>
     );
@@ -237,19 +246,23 @@ export default function App() {
 
   if (!user) {
     return (
-      <Routes>
-        <Route path="/login" element={<LoginPage onAuthenticated={handleAuthenticated} />} />
-        <Route path="/signup" element={<SignupPage onAuthenticated={handleAuthenticated} />} />
-        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-        <Route path="*" element={<Navigate to="/login" replace />} />
-      </Routes>
+      <MotionConfig reducedMotion="user">
+        <Routes>
+          <Route path="/login" element={<LoginPage onAuthenticated={handleAuthenticated} />} />
+          <Route path="/signup" element={<SignupPage onAuthenticated={handleAuthenticated} />} />
+          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+          <Route path="*" element={<Navigate to="/login" replace />} />
+        </Routes>
+      </MotionConfig>
     );
   }
 
   const isDistributor = user.role === "distributor";
 
   return (
-    <Layout user={user} draftCount={draftItems.length} isOnline={isOnline}>
+    <MotionConfig reducedMotion="user">
+      <ScrollToTopOnNavigate />
+      <Layout user={user} draftCount={draftItems.length} isOnline={isOnline}>
       <Routes>
         {isDistributor ? (
           <>
@@ -278,6 +291,8 @@ export default function App() {
                   draftItems={draftItems}
                   onSeedDraftFromSuggestions={handleSeedDraftFromSuggestions}
                   onToggleSuggestionInDraft={handleToggleSuggestionInDraft}
+                  onUpdateDraftItem={handleUpdateDraftItem}
+                  onRemoveDraftItem={handleRemoveDraftItem}
                 />
               }
             />
@@ -335,5 +350,6 @@ export default function App() {
         )}
       </Routes>
     </Layout>
+    </MotionConfig>
   );
 }

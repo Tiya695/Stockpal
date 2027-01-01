@@ -630,30 +630,30 @@ export function LanguageSelector({ compact = false }) {
     <div
       role="group"
       aria-label="Language selector"
-      className="inline-flex items-center rounded-full border border-[#DCE3D5] bg-[#F5EFE0] p-0.5"
+      className="inline-flex items-center rounded-full border border-[#E5E3DC] bg-white/80 p-0.5"
     >
       <button
         type="button"
         onClick={() => setLang("en")}
-        className={`rounded-full font-bold transition ${
-          compact ? "px-2.5 py-1 text-xs min-h-[34px]" : "px-3 py-1.5 text-xs min-h-[36px]"
+        className={`rounded-full font-semibold transition ${
+          compact ? "px-2.5 py-1 text-xs min-h-[32px]" : "px-3 py-1.5 text-xs min-h-[36px]"
         } ${
           lang === "en"
-            ? "bg-[#1E4D2B] text-white"
-            : "text-[#4A584E] hover:text-[#1E4D2B]"
+            ? "bg-[#B91C1C] text-white shadow-2xs"
+            : "text-[#64748B] hover:text-[#B91C1C]"
         }`}
       >
-        English
+        EN
       </button>
       <button
         type="button"
         onClick={() => setLang("hi")}
-        className={`rounded-full font-bold transition ${
-          compact ? "px-2.5 py-1 text-xs min-h-[34px]" : "px-3 py-1.5 text-xs min-h-[36px]"
+        className={`rounded-full font-semibold transition ${
+          compact ? "px-2.5 py-1 text-xs min-h-[32px]" : "px-3 py-1.5 text-xs min-h-[36px]"
         } ${
           lang === "hi"
-            ? "bg-[#1E4D2B] text-white"
-            : "text-[#4A584E] hover:text-[#1E4D2B]"
+            ? "bg-[#B91C1C] text-white shadow-2xs"
+            : "text-[#64748B] hover:text-[#B91C1C]"
         }`}
       >
         हिंदी

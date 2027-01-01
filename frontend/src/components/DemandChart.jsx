@@ -1,3 +1,5 @@
+import { motion } from "framer-motion";
+
 export default function DemandChart({
   historicalSeries = [],
   predictedWeekly = 0,
@@ -58,8 +60,8 @@ export default function DemandChart({
                 y1={y}
                 x2={width - padR}
                 y2={y}
-                stroke="#1E4D2B"
-                strokeOpacity="0.1"
+                stroke="#0F172A"
+                strokeOpacity="0.08"
                 strokeDasharray="3 3"
               />
               <text
@@ -67,7 +69,7 @@ export default function DemandChart({
                 y={y + 4}
                 textAnchor="end"
                 fontSize="10"
-                fill="#5A685D"
+                fill="#64748B"
                 fontWeight="600"
               >
                 {tickVal}
@@ -80,16 +82,22 @@ export default function DemandChart({
           const barH = Math.max(4, (pt.val / maxVal) * chartH);
           const x = padL + idx * stepX + (stepX - barW) / 2;
           const y = padT + chartH - barH;
+          const baseY = padT + chartH;
           return (
             <g key={`${pt.label}-${idx}`}>
-              <rect
+              <motion.rect
                 x={x}
-                y={y}
                 width={barW}
-                height={barH}
-                rx={6}
-                fill={pt.isForecast ? "#D97706" : "#6B9E78"}
-                fillOpacity={pt.isForecast ? 0.85 : 0.88}
+                rx={7}
+                fill={pt.isForecast ? "#DC2626" : "#B91C1C"}
+                fillOpacity={pt.isForecast ? 0.92 : 0.85}
+                initial={{ height: 0, y: baseY }}
+                animate={{ height: barH, y }}
+                transition={{
+                  duration: 0.55,
+                  delay: idx * 0.05,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
               />
               <text
                 x={x + barW / 2}
@@ -97,7 +105,7 @@ export default function DemandChart({
                 textAnchor="middle"
                 fontSize="10"
                 fontWeight="700"
-                fill="#1F2922"
+                fill="#0F172A"
               >
                 {pt.val} {unit}
               </text>
@@ -107,7 +115,7 @@ export default function DemandChart({
                 textAnchor="middle"
                 fontSize="10"
                 fontWeight="600"
-                fill={pt.isForecast ? "#1E4D2B" : "#5A685D"}
+                fill={pt.isForecast ? "#B91C1C" : "#64748B"}
               >
                 {pt.label}
               </text>

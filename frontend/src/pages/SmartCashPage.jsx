@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import {
   AlertTriangle,
@@ -13,6 +14,7 @@ import {
 import { createOrder, optimiseSmartCash } from "../api";
 import ConfirmDialog from "../components/ConfirmDialog";
 import ErrorBanner from "../components/ErrorBanner";
+import { FadeUp, ScrollItem } from "../components/MotionPrimitives";
 import StatusBadge from "../components/StatusBadge";
 import { useLanguage } from "../i18n";
 
@@ -128,10 +130,10 @@ export default function SmartCashPage({ onReplaceDraftFromSmartCash }) {
   }
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-extrabold text-[#1F2922] sm:text-3xl">{t.smartcash.title}</h1>
-        <p className="mt-0.5 text-base text-[#5A685D]">{t.smartcash.subtitle}</p>
+    <div className="space-y-6">
+      <div className="border-b border-[#E2E8F0] pb-5 text-center">
+        <h1 className="text-2xl font-bold text-[#0F172A] sm:text-3xl">{t.smartcash.title}</h1>
+        <p className="mt-1.5 text-base text-[#475569]">{t.smartcash.subtitle}</p>
       </div>
 
       {/* Budget Input Card */}
@@ -140,14 +142,14 @@ export default function SmartCashPage({ onReplaceDraftFromSmartCash }) {
           e.preventDefault();
           runOptimiser(numericBudget);
         }}
-        className="stockpal-surface rounded-2xl p-5 flex flex-wrap items-end gap-3"
+        className="stockpal-surface rounded-3xl p-5 sm:p-6 flex flex-wrap items-end gap-3.5"
       >
-        <div className="min-w-[200px] flex-1 max-w-xs">
-          <label htmlFor="smartcash-budget" className="block text-xs font-bold uppercase text-[#5A685D]">
+        <div className="w-full sm:w-auto sm:min-w-[200px] sm:flex-1 sm:max-w-xs">
+          <label htmlFor="smartcash-budget" className="block text-xs font-extrabold uppercase tracking-wider text-[#64748B]">
             {t.smartcash.budgetLabel}
           </label>
-          <div className="relative mt-1">
-            <IndianRupee className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#1E4D2B]" />
+          <div className="relative mt-1.5">
+            <IndianRupee className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#B91C1C]" />
             <input
               id="smartcash-budget"
               type="number"
@@ -155,7 +157,7 @@ export default function SmartCashPage({ onReplaceDraftFromSmartCash }) {
               step="50"
               value={budgetInput}
               onChange={(e) => setBudgetInput(e.target.value)}
-              className="min-h-[48px] w-full rounded-xl border border-[#DCE3D5] bg-[#FBF7EC]/70 pl-10 pr-4 text-xl font-extrabold text-[#1F2922] outline-none focus:border-[#1E4D2B] focus:bg-white"
+              className="min-h-[48px] w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] pl-10 pr-4 text-xl font-bold text-[#0F172A] outline-none focus:border-[#B91C1C] focus:bg-white"
             />
           </div>
         </div>
@@ -169,7 +171,7 @@ export default function SmartCashPage({ onReplaceDraftFromSmartCash }) {
                 setBudgetInput(String(preset));
                 runOptimiser(preset);
               }}
-              className="min-h-[44px] rounded-full border border-[#DCE3D5] bg-[#F5EFE0] px-4 text-sm font-bold text-[#1F2922] hover:bg-[#E5EFE3] hover:text-[#1E4D2B]"
+              className="min-h-[44px] rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-4 text-sm font-semibold text-[#0F172A] hover:border-[#B91C1C] hover:bg-[#FFF5F5] hover:text-[#B91C1C]"
             >
               ₹{preset.toLocaleString("en-IN")}
             </button>
@@ -177,7 +179,7 @@ export default function SmartCashPage({ onReplaceDraftFromSmartCash }) {
           <button
             type="submit"
             disabled={loading}
-            className="min-h-[46px] rounded-full bg-[#1E4D2B] px-6 text-base font-bold text-white hover:bg-[#163B20]"
+            className="min-h-[46px] rounded-full bg-[#B91C1C] px-6 text-base font-semibold text-white shadow-sm hover:bg-[#881313]"
           >
             {loading ? t.smartcash.optimising : t.smartcash.optimiseBtn}
           </button>
@@ -187,8 +189,8 @@ export default function SmartCashPage({ onReplaceDraftFromSmartCash }) {
       <ErrorBanner message={error} onDismiss={() => setError("")} />
 
       {placedOrderId && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#DCE3D5] bg-[#E5EFE3] p-4 text-[#1E4D2B]">
-          <div className="flex items-center gap-2 font-extrabold">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#FECACA] bg-[#FFF5F5] p-4 text-[#B91C1C]">
+          <div className="flex items-center gap-2 font-bold">
             <CheckCircle2 className="h-5 w-5" />
             <span>
               {t.smartcash.orderSentPrefix}{placedOrderId} {t.smartcash.orderSentSuffix}
@@ -197,7 +199,7 @@ export default function SmartCashPage({ onReplaceDraftFromSmartCash }) {
           <button
             type="button"
             onClick={() => navigate("/orders")}
-            className="min-h-[40px] rounded-full bg-[#1E4D2B] px-5 text-sm font-bold text-white"
+            className="min-h-[40px] rounded-full bg-[#B91C1C] px-5 text-sm font-semibold text-white"
           >
             {t.smartcash.viewOrders}
           </button>
@@ -205,178 +207,185 @@ export default function SmartCashPage({ onReplaceDraftFromSmartCash }) {
       )}
 
       {/* Three Clean Scenario Cards */}
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3.5 sm:grid-cols-3">
         {scenarios.map((sc) => {
           const scData = data?.scenarios?.[sc.id];
           const active = activeTab === sc.id;
           return (
-            <button
+            <motion.button
               key={sc.id}
               type="button"
+              whileHover={{ y: -3 }}
+              whileTap={{ scale: 0.98 }}
               onClick={() => handleSwitchScenario(sc.id)}
-              className={`rounded-2xl border p-4 text-left transition ${
+              className={`rounded-2xl border p-5 text-left transition ${
                 active
-                  ? "border-[#1E4D2B] bg-[#1E4D2B] text-white"
-                  : "border-[#DCE3D5] bg-white text-[#1F2922] hover:bg-[#E5EFE3]/40"
+                  ? "border-[#B91C1C] bg-[#B91C1C] text-white shadow-lg shadow-[#B91C1C]/20"
+                  : "border-[#E2E8F0] bg-white text-[#0F172A] hover:border-[#B91C1C]/50"
               }`}
             >
-              <p className="text-base font-extrabold">{sc.title}</p>
-              <p className={`text-xs ${active ? "text-[#D6E7D4]" : "text-[#5A685D]"}`}>
+              <p className="text-base font-bold">{sc.title}</p>
+              <p className={`mt-0.5 text-xs ${active ? "text-[#FEE2E2]" : "text-[#64748B]"}`}>
                 {sc.desc}
               </p>
               {scData && (
-                <p className="mt-2 text-lg font-extrabold">
+                <p className={`mt-3 text-xl font-bold ${active ? "text-white" : "text-[#B91C1C]"}`}>
                   ₹{scData.total_cost.toLocaleString("en-IN")}
                 </p>
               )}
-            </button>
+            </motion.button>
           );
         })}
       </div>
 
       {/* Live Totals Bar */}
-      <div className="stockpal-cream-panel grid gap-3 rounded-2xl p-4 sm:grid-cols-3">
-        <div>
-          <span className="text-xs font-bold uppercase text-[#5A685D]">
-            {t.smartcash.approvedBudget}
-          </span>
-          <p className="text-xl font-extrabold text-[#1F2922]">
-            ₹{numericBudget.toLocaleString("en-IN")}
-          </p>
+      <FadeUp>
+        <div className="stockpal-emerald-glow grid gap-3 rounded-2xl border border-[#FEE2E2] p-5 sm:grid-cols-3">
+          <div>
+            <span className="text-xs font-bold uppercase tracking-wider text-[#B91C1C]">
+              {t.smartcash.approvedBudget}
+            </span>
+            <p className="mt-1 text-2xl font-bold text-[#0F172A]">
+              ₹{numericBudget.toLocaleString("en-IN")}
+            </p>
+          </div>
+          <div>
+            <span className="text-xs font-bold uppercase tracking-wider text-[#B91C1C]">
+              {t.smartcash.totalCost}
+            </span>
+            <p className={`mt-1 text-2xl font-bold ${overBudget ? "text-rose-600" : "text-[#0F172A]"}`}>
+              ₹{totalCost.toLocaleString("en-IN")}
+            </p>
+          </div>
+          <div>
+            <span className="text-xs font-bold uppercase tracking-wider text-[#B91C1C]">
+              {t.smartcash.remainingCash}
+            </span>
+            <p className="mt-1 text-2xl font-bold text-[#B91C1C]">
+              ₹{Math.max(0, remainingBudget).toLocaleString("en-IN")}
+            </p>
+          </div>
         </div>
-        <div>
-          <span className="text-xs font-bold uppercase text-[#5A685D]">
-            {t.smartcash.totalCost}
-          </span>
-          <p className={`text-xl font-extrabold ${overBudget ? "text-red-700" : "text-[#1E4D2B]"}`}>
-            ₹{totalCost.toLocaleString("en-IN")}
-          </p>
-        </div>
-        <div>
-          <span className="text-xs font-bold uppercase text-[#5A685D]">
-            {t.smartcash.remainingCash}
-          </span>
-          <p className="text-xl font-extrabold text-[#1E4D2B]">
-            ₹{Math.max(0, remainingBudget).toLocaleString("en-IN")}
-          </p>
-        </div>
-      </div>
+      </FadeUp>
 
       {/* Clean Recommended Product List */}
-      <section className="stockpal-surface rounded-2xl p-4 sm:p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-extrabold text-[#1F2922]">
-            {t.smartcash.recommendedTitle} ({editableItems.length})
-          </h2>
-          {editableItems.length > 0 && (
-            <div className="flex flex-wrap gap-2">
+      <FadeUp>
+        <section className="stockpal-surface rounded-3xl p-5 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-bold text-[#0F172A]">
+                {t.smartcash.recommendedTitle} ({editableItems.length})
+              </h2>
+            </div>
+            {editableItems.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onReplaceDraftFromSmartCash(editableItems);
+                    navigate("/review");
+                  }}
+                  className="min-h-[42px] rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-4 text-sm font-semibold text-[#0F172A] hover:border-[#B91C1C]"
+                >
+                  {t.smartcash.editDraftBtn}
+                </button>
+                <button
+                  type="button"
+                  disabled={overBudget || editableItems.length === 0}
+                  onClick={() => setConfirmOpen(true)}
+                  className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-[#B91C1C] px-5 text-sm font-semibold text-white shadow-sm hover:bg-[#881313] disabled:opacity-45"
+                >
+                  <ShoppingCart className="h-4 w-4" />
+                  <span>{t.smartcash.orderPlanBtn} (₹{totalCost.toLocaleString("en-IN")})</span>
+                </button>
+              </div>
+            )}
+          </div>
+
+          {loading ? (
+            <div className="h-32 animate-pulse rounded-2xl bg-[#F8FAFC]" />
+          ) : editableItems.length === 0 ? (
+            <div className="rounded-2xl bg-[#F8FAFC] p-8 text-center">
+              <p className="text-lg font-bold text-[#B91C1C]">{t.smartcash.emptyPlanTitle}</p>
+              <p className="mt-1 text-sm text-[#64748B]">{t.smartcash.emptyPlanSub}</p>
               <button
                 type="button"
-                onClick={() => {
-                  onReplaceDraftFromSmartCash(editableItems);
-                  navigate("/review");
-                }}
-                className="min-h-[42px] rounded-full border border-[#DCE3D5] bg-[#F5EFE0] px-4 text-sm font-bold text-[#1F2922]"
+                onClick={() => navigate("/inventory")}
+                className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#B91C1C] px-5 text-sm font-semibold text-white"
               >
-                {t.smartcash.editDraftBtn}
-              </button>
-              <button
-                type="button"
-                disabled={overBudget || editableItems.length === 0}
-                onClick={() => setConfirmOpen(true)}
-                className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-[#1E4D2B] px-5 text-sm font-bold text-white hover:bg-[#163B20] disabled:opacity-45"
-              >
-                <ShoppingCart className="h-4 w-4" />
-                <span>{t.smartcash.orderPlanBtn} (₹{totalCost.toLocaleString("en-IN")})</span>
+                <Boxes className="h-4 w-4" />
+                <span>{t.smartcash.updatePricesBtn}</span>
               </button>
             </div>
+          ) : (
+            <ul className="divide-y divide-[#F1F5F9]">
+              {editableItems.map((item) => (
+                <ScrollItem key={item.product_id}>
+                  <li className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-base font-bold text-[#0F172A]">{item.name}</h3>
+                        <StatusBadge status={item.status} />
+                      </div>
+                      <p className="mt-0.5 text-sm text-[#64748B]">
+                        {t.smartcash.unitCostLabel}: ₹{item.unit_cost}/{item.unit} •{" "}
+                        {t.smartcash.lineTotalLabel}:{" "}
+                        <strong className="text-[#B91C1C]">
+                          ₹{(item.qty * item.unit_cost).toFixed(0)}
+                        </strong>
+                      </p>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        aria-label={`Decrease ${item.name}`}
+                        onClick={() => adjustQty(item.product_id, -1)}
+                        className="flex min-h-[42px] min-w-[42px] items-center justify-center rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-[#B91C1C] hover:bg-[#FFF5F5]"
+                      >
+                        <Minus className="h-4 w-4" />
+                      </button>
+                      <span className="min-w-[70px] text-center text-base font-bold text-[#0F172A]">
+                        {item.qty} {item.unit}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={`Increase ${item.name}`}
+                        onClick={() => adjustQty(item.product_id, 1)}
+                        className="flex min-h-[42px] min-w-[42px] items-center justify-center rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-[#B91C1C] hover:bg-[#FFF5F5]"
+                      >
+                        <Plus className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Remove ${item.name}`}
+                        onClick={() => removeItem(item.product_id)}
+                        className="flex min-h-[42px] min-w-[42px] items-center justify-center rounded-xl border border-rose-200 bg-rose-50 text-rose-700"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </li>
+                </ScrollItem>
+              ))}
+            </ul>
           )}
-        </div>
-
-        {loading ? (
-          <div className="h-32 animate-pulse rounded-xl bg-[#F5EFE0]" />
-        ) : editableItems.length === 0 ? (
-          <div className="rounded-xl bg-[#FBF7EC] p-6 text-center">
-            <p className="text-lg font-extrabold text-[#1E4D2B]">{t.smartcash.emptyPlanTitle}</p>
-            <p className="mt-1 text-sm text-[#5A685D]">{t.smartcash.emptyPlanSub}</p>
-            <button
-              type="button"
-              onClick={() => navigate("/inventory")}
-              className="mt-4 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#1E4D2B] px-5 text-sm font-bold text-white"
-            >
-              <Boxes className="h-4 w-4" />
-              <span>{t.smartcash.updatePricesBtn}</span>
-            </button>
-          </div>
-        ) : (
-          <ul className="divide-y divide-[#ECEEE6]">
-            {editableItems.map((item) => (
-              <li
-                key={item.product_id}
-                className="flex flex-wrap items-center justify-between gap-3 py-3.5"
-              >
-                <div className="min-w-[200px] flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-base font-extrabold text-[#1F2922]">{item.name}</h3>
-                    <StatusBadge status={item.status} />
-                  </div>
-                  <p className="mt-0.5 text-sm text-[#5A685D]">
-                    {t.smartcash.unitCostLabel}: ₹{item.unit_cost}/{item.unit} •{" "}
-                    {t.smartcash.lineTotalLabel}:{" "}
-                    <strong className="text-[#1E4D2B]">
-                      ₹{(item.qty * item.unit_cost).toFixed(0)}
-                    </strong>
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    aria-label={`Decrease ${item.name}`}
-                    onClick={() => adjustQty(item.product_id, -1)}
-                    className="flex min-h-[42px] min-w-[42px] items-center justify-center rounded-xl border border-[#DCE3D5] bg-[#F5EFE0] text-[#1E4D2B]"
-                  >
-                    <Minus className="h-4 w-4" />
-                  </button>
-                  <span className="min-w-[70px] text-center text-base font-extrabold text-[#1F2922]">
-                    {item.qty} {item.unit}
-                  </span>
-                  <button
-                    type="button"
-                    aria-label={`Increase ${item.name}`}
-                    onClick={() => adjustQty(item.product_id, 1)}
-                    className="flex min-h-[42px] min-w-[42px] items-center justify-center rounded-xl border border-[#DCE3D5] bg-[#F5EFE0] text-[#1E4D2B]"
-                  >
-                    <Plus className="h-4 w-4" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`Remove ${item.name}`}
-                    onClick={() => removeItem(item.product_id)}
-                    className="flex min-h-[42px] min-w-[42px] items-center justify-center rounded-xl border border-red-200 bg-red-50 text-red-700"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+        </section>
+      </FadeUp>
 
       {currentScenarioObj?.excluded_items?.length > 0 && (
-        <section className="rounded-2xl border border-amber-200 bg-amber-50 p-4 space-y-2">
-          <div className="flex items-center gap-2 text-sm font-extrabold text-amber-950">
-            <AlertTriangle className="h-4 w-4 text-amber-600" />
+        <section className="rounded-2xl border border-[#F5DF9D] bg-[#FEF8E6] p-5 space-y-2.5">
+          <div className="flex items-center gap-2 text-sm font-extrabold text-[#946305]">
+            <AlertTriangle className="h-4 w-4 text-[#F4B83A]" />
             <span>
               {t.smartcash.excludedTitle} ({currentScenarioObj.excluded_items.length})
             </span>
           </div>
-          <ul className="divide-y divide-amber-200/70 rounded-xl bg-white px-4">
+          <ul className="divide-y divide-[#F5DF9D]/60 rounded-xl bg-white px-4">
             {currentScenarioObj.excluded_items.map((ex) => (
               <li key={ex.product_id} className="py-2.5 text-sm">
-                <span className="font-bold text-[#1F2922]">{ex.name}</span>{" "}
-                <span className="text-xs text-[#5A685D]">— {ex.reason}</span>
+                <span className="font-bold text-[#0F172A]">{ex.name}</span>{" "}
+                <span className="text-xs text-[#475569]">— {ex.reason}</span>
               </li>
             ))}
           </ul>
