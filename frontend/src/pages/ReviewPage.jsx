@@ -77,26 +77,26 @@ export default function ReviewPage({
 
   if (confirmedOrderId !== null) {
     return (
-      <div className="stockpal-surface rounded-2xl p-8 text-center">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#E5EFE3] text-[#1E4D2B]">
+      <div className="stockpal-surface rounded-3xl p-8 text-center">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#FFF5F5] text-[#B91C1C]">
           <CheckCircle2 className="h-8 w-8" />
         </div>
-        <h1 className="mt-4 text-2xl font-extrabold text-[#1E4D2B]">
+        <h1 className="mt-4 text-2xl font-bold text-[#B91C1C]">
           #{confirmedOrderId} — {t.review.sentTitle}
         </h1>
-        <p className="mx-auto mt-2 max-w-md text-base text-[#5A685D]">{t.review.sentSub}</p>
+        <p className="mx-auto mt-2 max-w-md text-base text-[#64748B]">{t.review.sentSub}</p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <button
             type="button"
             onClick={() => navigate("/orders")}
-            className="inline-flex min-h-[48px] items-center rounded-full bg-[#1E4D2B] px-6 text-base font-bold text-white"
+            className="inline-flex min-h-[48px] items-center rounded-full bg-[#B91C1C] px-6 text-base font-semibold text-white shadow-sm hover:bg-[#881313]"
           >
             {t.review.viewHistory}
           </button>
           <button
             type="button"
             onClick={() => navigate("/")}
-            className="inline-flex min-h-[48px] items-center rounded-full border border-[#DCE3D5] bg-[#F5EFE0] px-6 text-base font-bold text-[#1F2922]"
+            className="inline-flex min-h-[48px] items-center rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-6 text-base font-semibold text-[#0F172A]"
           >
             {t.common.backToDashboard}
           </button>
@@ -106,10 +106,10 @@ export default function ReviewPage({
   }
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-extrabold text-[#1F2922] sm:text-3xl">{t.review.title}</h1>
-        <p className="mt-0.5 text-base text-[#5A685D]">{t.review.subtitle}</p>
+    <div className="space-y-6">
+      <div className="border-b border-[#E2E8F0] pb-5 text-center">
+        <h1 className="text-2xl font-bold text-[#0F172A] sm:text-3xl">{t.review.title}</h1>
+        <p className="mt-1.5 text-base text-[#475569]">{t.review.subtitle}</p>
       </div>
 
       <ErrorBanner message={error} onDismiss={() => setError("")} />
@@ -117,9 +117,9 @@ export default function ReviewPage({
       {flaggedCount > 0 && (
         <div
           role="status"
-          className="flex items-center gap-2.5 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-base font-bold text-amber-950"
+          className="flex items-center gap-2.5 rounded-2xl border border-[#F5DF9D] bg-[#FEF8E6] px-4 py-3.5 text-base font-bold text-[#946305]"
         >
-          <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600" />
+          <AlertTriangle className="h-5 w-5 shrink-0 text-[#F4B83A]" />
           <span>
             {flaggedCount} {t.review.flagAlertPrefix}
           </span>
@@ -127,12 +127,12 @@ export default function ReviewPage({
       )}
 
       {draftItems.length === 0 ? (
-        <div className="stockpal-surface rounded-2xl p-6 text-center">
-          <p className="text-lg font-bold text-[#1E4D2B]">{t.review.emptyTitle}</p>
-          <p className="mt-1 text-base text-[#5A685D]">{t.review.emptySub}</p>
+        <div className="stockpal-surface rounded-3xl p-8 text-center">
+          <p className="text-lg font-bold text-[#B91C1C]">{t.review.emptyTitle}</p>
+          <p className="mt-1 text-base text-[#475569]">{t.review.emptySub}</p>
         </div>
       ) : (
-        <div className="stockpal-surface divide-y divide-[#ECEEE6] rounded-2xl">
+        <div className="stockpal-surface divide-y divide-[#F1F5F9] rounded-3xl overflow-hidden">
           {draftItems.map((item) => {
             const isFlagged =
               item.needs_check || !item.product_id || !item.qty || Number(item.qty) <= 0;
@@ -140,15 +140,15 @@ export default function ReviewPage({
             return (
               <div
                 key={item.key}
-                className={`p-4 sm:p-5 ${isFlagged ? "bg-amber-50/60" : ""}`}
+                className={`p-5 ${isFlagged ? "bg-[#FEF8E6]/60" : ""}`}
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex-1 min-w-[200px]">
+                  <div className="min-w-0 flex-1">
                     {item.product_id ? (
-                      <h2 className="text-lg font-extrabold text-[#1F2922]">{item.name}</h2>
+                      <h2 className="text-lg font-extrabold text-[#0F172A]">{item.name}</h2>
                     ) : (
                       <div>
-                        <label className="block text-sm font-bold text-amber-950">
+                        <label className="block text-sm font-bold text-[#946305]">
                           &ldquo;{item.heard}&rdquo; — {t.review.chooseProduct}:
                         </label>
                         <select
@@ -168,7 +168,7 @@ export default function ReviewPage({
                               });
                             }
                           }}
-                          className="mt-1.5 min-h-[46px] w-full rounded-xl border border-amber-300 bg-white px-3 text-base font-bold"
+                          className="mt-1.5 min-h-[46px] w-full rounded-xl border border-[#F5DF9D] bg-white px-3 text-base font-bold"
                         >
                           <option value="">{t.review.chooseProduct}...</option>
                           {products.map((p) => (
@@ -181,8 +181,8 @@ export default function ReviewPage({
                     )}
 
                     {isFlagged && (
-                      <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-900">
-                        <AlertTriangle className="h-3.5 w-3.5" />
+                      <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-[#FEF8E6] border border-[#F5DF9D] px-3 py-0.5 text-xs font-bold text-[#946305]">
+                        <AlertTriangle className="h-3.5 w-3.5 text-[#F4B83A]" />
                         <span>{t.review.flagAlertPrefix}: {item.why || "Verify item"}</span>
                       </p>
                     )}
@@ -200,7 +200,7 @@ export default function ReviewPage({
                           why: !item.product_id ? item.why : null,
                         });
                       }}
-                      className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[#DCE3D5] bg-[#F5EFE0] text-[#1E4D2B]"
+                      className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-[#B91C1C] hover:bg-[#FFF5F5]"
                     >
                       <Minus className="h-4 w-4" />
                     </button>
@@ -227,9 +227,9 @@ export default function ReviewPage({
                               : null,
                           });
                         }}
-                        className="min-h-[44px] w-20 rounded-xl border border-[#DCE3D5] bg-white px-2 text-center text-base font-extrabold"
+                        className="min-h-[44px] w-20 rounded-xl border border-[#E2E8F0] bg-white px-2 text-center text-base font-extrabold outline-none focus:border-[#B91C1C]"
                       />
-                      <span className="text-sm font-bold text-[#5A685D]">{item.unit || ""}</span>
+                      <span className="text-sm font-bold text-[#475569]">{item.unit || ""}</span>
                     </div>
 
                     <button
@@ -247,7 +247,7 @@ export default function ReviewPage({
                             : null,
                         });
                       }}
-                      className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[#DCE3D5] bg-[#F5EFE0] text-[#1E4D2B]"
+                      className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-[#B91C1C] hover:bg-[#FFF5F5]"
                     >
                       <Plus className="h-4 w-4" />
                     </button>
@@ -256,7 +256,7 @@ export default function ReviewPage({
                       type="button"
                       aria-label={`Remove ${item.name || item.heard}`}
                       onClick={() => onRemoveDraftItem(item.key)}
-                      className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-red-200 bg-red-50 text-red-700"
+                      className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-[#F5C2BC] bg-[#FDF1F0] text-[#B4382A]"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -271,17 +271,17 @@ export default function ReviewPage({
       {products.length > 0 && (
         <form
           onSubmit={handleAddManual}
-          className="stockpal-surface flex flex-wrap items-end gap-3 rounded-2xl p-4"
+          className="stockpal-surface flex flex-wrap items-end gap-3 rounded-2xl p-4 sm:p-5"
         >
           <div className="flex-1 min-w-[180px]">
-            <label htmlFor="add-product-select" className="block text-sm font-bold text-[#5A685D]">
+            <label htmlFor="add-product-select" className="block text-xs font-bold uppercase tracking-wider text-[#64748B]">
               {t.review.addProduct}
             </label>
             <select
               id="add-product-select"
               value={selectedProductId}
               onChange={(e) => setSelectedProductId(e.target.value)}
-              className="mt-1 min-h-[44px] w-full rounded-xl border border-[#DCE3D5] bg-[#FBF7EC]/70 px-3 text-base font-semibold"
+              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-base font-semibold outline-none focus:border-[#B91C1C]"
             >
               {products.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -291,7 +291,7 @@ export default function ReviewPage({
             </select>
           </div>
           <div className="w-28">
-            <label htmlFor="add-product-qty" className="block text-sm font-bold text-[#5A685D]">
+            <label htmlFor="add-product-qty" className="block text-xs font-bold uppercase tracking-wider text-[#64748B]">
               {t.review.qty}
             </label>
             <input
@@ -300,12 +300,12 @@ export default function ReviewPage({
               min="1"
               value={addQty}
               onChange={(e) => setAddQty(e.target.value)}
-              className="mt-1 min-h-[44px] w-full rounded-xl border border-[#DCE3D5] bg-[#FBF7EC]/70 px-3 text-base font-bold"
+              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-base font-bold outline-none focus:border-[#B91C1C]"
             />
           </div>
           <button
             type="submit"
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#E5EFE3] px-5 text-sm font-bold text-[#1E4D2B]"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#FFF5F5] px-5 text-sm font-bold text-[#B91C1C] hover:bg-[#FEE2E2]"
           >
             <Plus className="h-4 w-4" />
             <span>{t.common.add}</span>
@@ -318,7 +318,7 @@ export default function ReviewPage({
           type="button"
           disabled={!canConfirm}
           onClick={() => setConfirmOpen(true)}
-          className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full bg-[#1E4D2B] px-6 text-lg font-bold text-white hover:bg-[#163B20] disabled:opacity-45"
+          className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full bg-[#B91C1C] px-6 text-lg font-semibold text-white shadow-sm hover:bg-[#881313] disabled:opacity-45"
         >
           <CheckCircle2 className="h-5 w-5" />
           <span>{submitting ? t.review.sending : t.review.sendBtn}</span>

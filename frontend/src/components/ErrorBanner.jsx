@@ -7,10 +7,10 @@ export default function ErrorBanner({ message, onRetry, onDismiss }) {
   return (
     <div
       role="alert"
-      className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-base font-medium text-red-900"
+      className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#F5C2BC] bg-[#FDF1F0] px-4 py-3 text-base font-medium text-[#9A2E22]"
     >
       <div className="flex items-center gap-2.5">
-        <AlertTriangle className="h-5 w-5 shrink-0 text-red-600" aria-hidden="true" />
+        <AlertTriangle className="h-5 w-5 shrink-0 text-[#E05344]" aria-hidden="true" />
         <span>{message}</span>
       </div>
       <div className="flex items-center gap-2">
@@ -18,7 +18,7 @@ export default function ErrorBanner({ message, onRetry, onDismiss }) {
           <button
             type="button"
             onClick={onRetry}
-            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-red-700 px-3.5 text-sm font-bold text-white hover:bg-red-800"
+            className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full bg-[#B4382A] px-4 text-sm font-bold text-white hover:bg-[#932B20]"
           >
             <RefreshCw className="h-4 w-4" />
             {t.common.retry}
@@ -29,7 +29,7 @@ export default function ErrorBanner({ message, onRetry, onDismiss }) {
             type="button"
             onClick={onDismiss}
             aria-label={t.common.close}
-            className="inline-flex min-h-[42px] min-w-[42px] items-center justify-center rounded-xl text-red-700 hover:bg-red-100"
+            className="inline-flex min-h-[42px] min-w-[42px] items-center justify-center rounded-full text-[#B4382A] hover:bg-[#FBE2DF]"
           >
             <X className="h-5 w-5" />
           </button>

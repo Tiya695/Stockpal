@@ -27,7 +27,7 @@ def run():
         page.get_by_role("button", name="हिंदी").click()
         page.wait_for_selector("text=नया दुकान खाता बनाएं")
         assert page.input_value("#signup-name") == "E2E Kirana", "Switching to Hindi erased form input!"
-        page.get_by_role("button", name="English").click()
+        page.get_by_role("button", name="EN").click()
         page.wait_for_selector("text=Create shop account")
         assert page.input_value("#signup-name") == "E2E Kirana", "Switching back to English erased form input!"
 
@@ -77,7 +77,7 @@ def run():
         page.wait_for_selector("text=बोलें — आवाज़ से सामान मंगाएं")
         page.reload(wait_until="networkidle")
         page.wait_for_selector("text=बोलें — आवाज़ से सामान मंगाएं")
-        page.get_by_role("button", name="English").first.click()
+        page.get_by_role("button", name="EN").first.click()
         page.wait_for_selector("text=Speak — Order by Voice")
 
         # SmartCash on fresh shop uses real verified Rice cost (₹60)
@@ -91,8 +91,8 @@ def run():
         page.get_by_role("button", name="Log out").click()
         page.wait_for_selector("text=Log in to your shop")
         page.get_by_role("button", name="Demo Shop").click()
-        page.wait_for_selector("text=Namaste, Ramesh Tiwari")
-        page.wait_for_selector("text=Inventory Value")
+        page.wait_for_selector("text=Ramesh")
+        page.wait_for_selector("text=StockPal")
 
         # Demo Shop Predict: 3 / 7 / 14 days + optional advanced backtest toggle
         page.get_by_role("link", name="Predict").first.click()
@@ -131,7 +131,7 @@ def run():
         m_page.on("pageerror", lambda e: errors.append(f"MOBILE PAGEERROR: {e}"))
         m_page.goto(BASE_URL, wait_until="networkidle")
         m_page.get_by_role("button", name="Demo Shop").click()
-        m_page.wait_for_selector("text=Namaste, Ramesh Tiwari")
+        m_page.wait_for_selector("text=Voice Orders.")
         overflow = m_page.evaluate(
             "document.documentElement.scrollWidth > document.documentElement.clientWidth"
         )

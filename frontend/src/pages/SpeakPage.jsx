@@ -1,22 +1,23 @@
 import { useEffect, useRef, useState } from "react";
+import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import {
   AlertTriangle,
   ArrowRight,
   CheckCircle2,
-  Mic,
   Plus,
   Search,
   Send,
-  Square,
   Volume2,
 } from "lucide-react";
 import {
   addProductAlias,
   createProduct,
   discoverProduct,
+  getVoiceStatus,
   sendVoice,
 } from "../api";
+import EmoteBuddy from "../components/EmoteBuddy";
 import ErrorBanner from "../components/ErrorBanner";
 import { useLanguage } from "../i18n";
 
@@ -54,7 +55,7 @@ function getSupportedMimeType() {
 
 export default function SpeakPage({ products, onApplyVoiceItems, onProductsChanged }) {
   const navigate = useNavigate();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [messages, setMessages] = useState([
     {
       id: "welcome",
@@ -68,6 +69,7 @@ export default function SpeakPage({ products, onApplyVoiceItems, onProductsChang
   const [seconds, setSeconds] = useState(0);
   const [livePreview, setLivePreview] = useState("");
   const [micDenied, setMicDenied] = useState(false);
+  const [speechConfigured, setSpeechConfigured] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -88,13 +90,24 @@ export default function SpeakPage({ products, onApplyVoiceItems, onProductsChang
   const timerRef = useRef(null);
   const streamRef = useRef(null);
   const speechRecRef = useRef(null);
+  const speechErrorRef = useRef("");
+  const speechModeRef = useRef("browser");
   const liveTranscriptRef = useRef("");
   const pressStartedAtRef = useRef(0);
   const chatEndRef = useRef(null);
 
   useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, loading]);
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    getVoiceStatus()
+      .then((res) => setSpeechConfigured(Boolean(res?.speech_api_configured)))
+      .catch(() => setSpeechConfigured(false));
+  }, []);
+
+  useEffect(() => {
+    if (messages.length > 1) {
+      chatEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }, [messages.length]);
 
   useEffect(() => {
     return () => {
@@ -249,7 +262,7 @@ export default function SpeakPage({ products, onApplyVoiceItems, onProductsChang
     if (!SpeechRec) return;
     try {
       const rec = new SpeechRec();
-      rec.lang = "hi-IN";
+      rec.lang = lang === "hi" ? "hi-IN" : "en-IN";
       rec.interimResults = true;
       rec.continuous = true;
       liveTranscriptRef.current = "";
@@ -270,12 +283,110 @@ export default function SpeakPage({ products, onApplyVoiceItems, onProductsChang
     }
   }
 
+  function startStandaloneBrowserSpeech() {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      setError(
+        lang === "hi"
+          ? "इस ब्राउज़र में सीधी आवाज़ पहचान उपलब्ध नहीं है। कृपया नीचे अपना ऑर्डर लिखें या क्विक वाक्यांश चुनें।"
+          : "Live browser speech recognition isn't supported in this browser. Type your order below or tap a quick phrase."
+      );
+      return;
+    }
+
+    try {
+      const rec = new SpeechRec();
+      rec.lang = lang === "hi" ? "hi-IN" : "en-IN";
+      rec.interimResults = true;
+      rec.continuous = true;
+      liveTranscriptRef.current = "";
+      speechErrorRef.current = "";
+      speechModeRef.current = "browser";
+
+      rec.onresult = (event) => {
+        let txt = "";
+        for (let i = 0; i < event.results.length; i++) {
+          txt += event.results[i][0].transcript + " ";
+        }
+        const cleaned = txt.trim();
+        liveTranscriptRef.current = cleaned;
+        setLivePreview(cleaned);
+      };
+
+      rec.onerror = (ev) => {
+        const code = ev?.error || "";
+        if (code === "not-allowed" || code === "service-not-allowed") {
+          speechErrorRef.current = code;
+          setMicDenied(true);
+          setError(t.speak.micBlocked);
+        } else if (code === "network") {
+          speechErrorRef.current = code;
+          setError(
+            lang === "hi"
+              ? "ब्राउज़र स्पीच सेवा से कनेक्ट नहीं हो सका। कृपया नीचे लिखकर ऑर्डर भेजें।"
+              : "Browser speech service could not connect right now. Please type your order below or tap a quick phrase."
+          );
+        } else if (code === "audio-capture") {
+          speechErrorRef.current = code;
+          setError(
+            lang === "hi"
+              ? "माइक्रोफ़ोन नहीं मिला। कृपया माइक जांचें या नीचे लिखें।"
+              : "No working microphone detected. Check your mic or type your order below."
+          );
+        }
+      };
+
+      rec.onend = async () => {
+        clearInterval(timerRef.current);
+        setRecording(false);
+        const captured = liveTranscriptRef.current.trim();
+        if (captured) {
+          await handleVoiceResult({ text: captured });
+        } else if (!speechErrorRef.current) {
+          setNotice(
+            lang === "hi"
+              ? "कोई आवाज़ नहीं सुनाई दी — दुबारा टैप करके बोलें या नीचे लिखें।"
+              : "Didn't catch any speech — tap again, speak near your mic, or type below."
+          );
+        }
+      };
+
+      speechRecRef.current = rec;
+      rec.start();
+      pressStartedAtRef.current = Date.now();
+      setRecording(true);
+      setSeconds(0);
+
+      timerRef.current = setInterval(() => {
+        setSeconds((s) => {
+          if (s + 1 >= 30) {
+            stopRecording();
+            return 30;
+          }
+          return s + 1;
+        });
+      }, 1000);
+    } catch {
+      setMicDenied(true);
+      setError(t.speak.micBlocked);
+    }
+  }
+
   async function startRecording() {
     setError("");
+    setNotice("");
     setMicDenied(false);
     setLivePreview("");
     liveTranscriptRef.current = "";
 
+    // When no cloud speech key is configured on the server, use standalone browser
+    // SpeechRecognition cleanly without locking the mic inside MediaRecorder.
+    if (!speechConfigured) {
+      startStandaloneBrowserSpeech();
+      return;
+    }
+
+    speechModeRef.current = "cloud";
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       setMicDenied(true);
       setError(t.speak.micBlocked);
@@ -326,6 +437,7 @@ export default function SpeakPage({ products, onApplyVoiceItems, onProductsChang
             return;
           } catch (uploadErr) {
             setLoading(false);
+            await new Promise((r) => setTimeout(r, 250));
             const fallbackText = liveTranscriptRef.current.trim();
             if (fallbackText) {
               await handleVoiceResult({ text: fallbackText });
@@ -360,6 +472,14 @@ export default function SpeakPage({ products, onApplyVoiceItems, onProductsChang
 
   function stopRecording() {
     clearInterval(timerRef.current);
+    if (speechModeRef.current === "browser") {
+      try {
+        speechRecRef.current?.stop();
+      } catch {
+        setRecording(false);
+      }
+      return;
+    }
     if (recorderRef.current && recorderRef.current.state === "recording") {
       recorderRef.current.stop();
     } else {
@@ -391,11 +511,11 @@ export default function SpeakPage({ products, onApplyVoiceItems, onProductsChang
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="space-y-6">
+      <div className="flex flex-col items-center gap-4 border-b border-[#E2E8F0] pb-5 text-center">
         <div>
-          <h1 className="text-2xl font-extrabold text-[#1F2922] sm:text-3xl">{t.speak.title}</h1>
-          <p className="mt-0.5 text-base text-[#5A685D]">{t.speak.subtitle}</p>
+          <h1 className="text-2xl font-bold text-[#0F172A] sm:text-3xl">{t.speak.title}</h1>
+          <p className="mt-1.5 text-base text-[#475569]">{t.speak.subtitle}</p>
         </div>
         {latestItems.length > 0 && (
           <button
@@ -404,7 +524,7 @@ export default function SpeakPage({ products, onApplyVoiceItems, onProductsChang
               onApplyVoiceItems(latestItems);
               navigate("/review");
             }}
-            className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-[#1E4D2B] px-6 text-base font-bold text-white hover:bg-[#163B20]"
+            className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-[#B91C1C] px-6 text-base font-semibold text-white shadow-sm hover:bg-[#881313]"
           >
             <span>{t.speak.confirmBtn} ({latestItems.length})</span>
             <ArrowRight className="h-5 w-5" />
@@ -414,52 +534,52 @@ export default function SpeakPage({ products, onApplyVoiceItems, onProductsChang
 
       <ErrorBanner message={error} onDismiss={() => setError("")} />
       {notice && (
-        <div role="status" className="rounded-2xl border border-[#DCE3D5] bg-[#E5EFE3] px-4 py-3 text-sm font-bold text-[#1E4D2B]">
+        <div role="status" className="rounded-2xl border border-[#FECACA] bg-[#FFF5F5] px-4 py-3 text-sm font-bold text-[#B91C1C]">
           {notice}
         </div>
       )}
 
       {/* Regional Discovery & Confirmation Panel */}
       {discoveringFor && (
-        <section className="stockpal-surface rounded-2xl border-2 border-amber-300 p-5 space-y-4">
+        <section className="stockpal-surface rounded-3xl border-2 border-[#F4B83A] p-5 sm:p-6 space-y-4">
           <div className="flex items-start justify-between gap-2">
             <div>
-              <h2 className="text-lg font-extrabold text-[#1F2922]">
+              <h2 className="text-lg font-extrabold text-[#0F172A]">
                 &ldquo;{discoveringFor.item.heard}&rdquo; {t.speak.notInInvHeading}
               </h2>
-              <p className="text-sm text-[#5A685D]">{t.speak.notInInvSub}</p>
+              <p className="text-sm text-[#475569]">{t.speak.notInInvSub}</p>
             </div>
             <button
               type="button"
               onClick={() => setDiscoveringFor(null)}
-              className="rounded-xl border border-[#DCE3D5] px-3 py-1 text-xs font-bold text-[#5A685D]"
+              className="rounded-full border border-[#E2E8F0] px-3.5 py-1 text-xs font-bold text-[#475569]"
             >
               {t.common.close}
             </button>
           </div>
 
           {discoveryLoading ? (
-            <p className="text-sm font-semibold text-[#5A685D]">{t.speak.checkingRefs}</p>
+            <p className="text-sm font-semibold text-[#475569]">{t.speak.checkingRefs}</p>
           ) : discoveryRes?.candidates?.length > 0 ? (
             <div className="space-y-2">
-              <p className="text-xs font-bold uppercase text-[#5A685D]">{t.speak.possibleMatches}</p>
+              <p className="text-xs font-bold uppercase text-[#475569]">{t.speak.possibleMatches}</p>
               {discoveryRes.candidates.map((cand, idx) => (
-                <div key={idx} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#F5EFE0] p-3 text-xs">
-                  <div className="flex-1 min-w-[200px]">
-                    <p className="font-extrabold text-[#1F2922]">
+                <div key={idx} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#F8FAFC] p-3.5 text-xs">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-extrabold text-[#0F172A]">
                       {cand.name}{" "}
-                      <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-[#1E4D2B]">
+                      <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-[#B91C1C]">
                         {cand.source}
                       </span>
                     </p>
-                    <p className="mt-0.5 text-[#5A685D]">{cand.description}</p>
+                    <p className="mt-0.5 text-[#475569]">{cand.description}</p>
                   </div>
                   {cand.product_id ? (
                     <button
                       type="button"
                       disabled={savingRegional}
                       onClick={() => handleConfirmExistingAlias(cand.product_id)}
-                      className="rounded-lg bg-[#1E4D2B] px-3 py-2 text-xs font-bold text-white"
+                      className="rounded-full bg-[#B91C1C] px-4 py-2 text-xs font-bold text-white"
                     >
                       {t.speak.saveAliasFor} {cand.name}
                     </button>
@@ -471,7 +591,7 @@ export default function SpeakPage({ products, onApplyVoiceItems, onProductsChang
                         if (cand.suggested_category) setRegCategory(cand.suggested_category);
                         if (cand.suggested_unit) setRegUnit(cand.suggested_unit);
                       }}
-                      className="rounded-lg bg-[#D6E7D4] px-3 py-2 text-xs font-bold text-[#1E4D2B]"
+                      className="rounded-full bg-[#FEE2E2] px-4 py-2 text-xs font-bold text-[#B91C1C]"
                     >
                       {t.speak.prefillBtn}
                     </button>
@@ -481,18 +601,18 @@ export default function SpeakPage({ products, onApplyVoiceItems, onProductsChang
             </div>
           ) : null}
 
-          <form onSubmit={handleConfirmNewRegionalProduct} className="grid gap-2.5 border-t border-[#E5DFCE] pt-3 sm:grid-cols-4">
+          <form onSubmit={handleConfirmNewRegionalProduct} className="grid gap-2.5 border-t border-[#E2E8F0] pt-3 sm:grid-cols-4">
             <input
               type="text"
               value={regName}
               onChange={(e) => setRegName(e.target.value)}
               placeholder="Product Name"
-              className="min-h-[44px] rounded-xl border border-[#DCE3D5] bg-[#FBF7EC]/70 px-3 text-sm font-bold"
+              className="min-h-[44px] rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-sm font-bold"
             />
             <select
               value={regCategory}
               onChange={(e) => setRegCategory(e.target.value)}
-              className="min-h-[44px] rounded-xl border border-[#DCE3D5] bg-[#FBF7EC]/70 px-3 text-sm font-semibold"
+              className="min-h-[44px] rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-sm font-semibold"
             >
               {CATEGORIES.map((c) => (
                 <option key={c} value={c}>{c}</option>
@@ -501,7 +621,7 @@ export default function SpeakPage({ products, onApplyVoiceItems, onProductsChang
             <select
               value={regUnit}
               onChange={(e) => setRegUnit(e.target.value)}
-              className="min-h-[44px] rounded-xl border border-[#DCE3D5] bg-[#FBF7EC]/70 px-3 text-sm font-semibold"
+              className="min-h-[44px] rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-sm font-semibold"
             >
               {UNITS.map((u) => (
                 <option key={u} value={u}>{u}</option>
@@ -514,12 +634,12 @@ export default function SpeakPage({ products, onApplyVoiceItems, onProductsChang
               value={regPrice}
               onChange={(e) => setRegPrice(e.target.value)}
               placeholder="Cost ₹ (optional)"
-              className="min-h-[44px] rounded-xl border border-[#DCE3D5] bg-[#FBF7EC]/70 px-3 text-sm"
+              className="min-h-[44px] rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-sm"
             />
             <button
               type="submit"
               disabled={savingRegional || !regName.trim()}
-              className="sm:col-span-4 inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-full bg-[#1E4D2B] px-5 text-sm font-bold text-white"
+              className="sm:col-span-4 inline-flex min-h-[46px] items-center justify-center gap-1.5 rounded-full bg-[#B91C1C] px-5 text-sm font-bold text-white"
             >
               <Plus className="h-4 w-4" />
               <span>
@@ -530,11 +650,14 @@ export default function SpeakPage({ products, onApplyVoiceItems, onProductsChang
         </section>
       )}
 
-      {/* Centered Microphone Focus Card (Matching Reference Screen) */}
-      <section className="stockpal-surface rounded-2xl p-6 sm:p-8 text-center space-y-5">
-        <div className="flex justify-center">
-          <button
-            type="button"
+      {/* Interactive Glossy Purple Emote Voice Hero (No Mic Icon — Click/Hold Emote to Speak) */}
+      <section className="stockpal-mesh-hero relative overflow-hidden rounded-3xl border border-[#FECACA]/60 p-6 sm:p-10 text-center space-y-5">
+        <div className="flex items-center justify-center py-3">
+          <EmoteBuddy
+            size="lg"
+            recording={recording}
+            disabled={loading}
+            ariaLabel={t.speak.tapToSpeak}
             onMouseDown={handleMicPointerDown}
             onMouseUp={handleMicPointerUp}
             onTouchStart={(e) => {
@@ -545,43 +668,34 @@ export default function SpeakPage({ products, onApplyVoiceItems, onProductsChang
               e.preventDefault();
               handleMicPointerUp();
             }}
-            disabled={loading}
-            aria-label={t.speak.tapToSpeak}
-            className={`flex h-24 w-24 items-center justify-center rounded-full border-8 transition ${
-              recording
-                ? "border-red-200 bg-red-600 text-white"
-                : "border-[#E5EFE3] bg-[#1E4D2B] text-white hover:bg-[#163B20]"
-            }`}
-          >
-            {recording ? <Square className="h-8 w-8 fill-current" /> : <Mic className="h-10 w-10" />}
-          </button>
+          />
         </div>
 
         <div>
-          <p className="text-xl font-extrabold text-[#1F2922]">
+          <p className="text-xl font-bold text-[#0F172A]">
             {recording ? `${t.speak.listening} (${seconds}s / 30s)` : t.speak.tapToSpeak}
           </p>
-          <p className="mt-1 text-base text-[#5A685D]">{t.speak.exampleHint}</p>
+          <p className="mt-1 text-base font-medium text-[#475569]">{t.speak.exampleHint}</p>
           {recording && livePreview && (
-            <p className="mt-2 inline-block rounded-full bg-[#E5EFE3] px-4 py-1 text-sm font-bold text-[#1E4D2B]">
+            <p className="mt-2 inline-block rounded-full border border-[#FECACA] bg-white px-4 py-1 text-sm font-bold text-[#B91C1C] shadow-xs">
               &ldquo;{livePreview}&rdquo;
             </p>
           )}
         </div>
 
-        <form onSubmit={handleTextSubmit} className="mx-auto flex max-w-xl items-center gap-2">
+        <form onSubmit={handleTextSubmit} className="mx-auto flex w-full max-w-xl flex-col gap-2 sm:flex-row sm:items-center">
           <input
             type="text"
             value={textInput}
             onChange={(e) => setTextInput(e.target.value)}
             placeholder={micDenied ? t.speak.micBlocked : t.speak.orType}
-            className="min-h-[48px] flex-1 rounded-full border border-[#DCE3D5] bg-[#FBF7EC]/80 px-5 text-base outline-none focus:border-[#1E4D2B] focus:bg-white"
+            className="min-h-[48px] min-w-0 flex-1 rounded-full border border-[#E2E8F0] bg-white px-5 text-base shadow-xs outline-none focus:border-[#B91C1C]"
           />
           <button
             type="submit"
             disabled={!textInput.trim() || loading}
             aria-label={t.speak.sendBtn}
-            className="inline-flex min-h-[48px] items-center gap-1.5 rounded-full bg-[#1E4D2B] px-5 text-sm font-bold text-white disabled:opacity-45"
+            className="inline-flex min-h-[48px] w-full shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#B91C1C] px-6 text-sm font-semibold text-white shadow-sm hover:bg-[#881313] disabled:opacity-45 sm:w-auto"
           >
             <Send className="h-4 w-4" />
             <span>{t.speak.sendBtn}</span>
@@ -589,18 +703,20 @@ export default function SpeakPage({ products, onApplyVoiceItems, onProductsChang
         </form>
 
         <div className="mx-auto max-w-2xl pt-1">
-          <p className="text-xs font-bold uppercase tracking-wider text-[#5A685D]">{t.speak.quickTry}</p>
-          <div className="mt-2 flex flex-wrap justify-center gap-2">
+          <p className="text-xs font-bold uppercase tracking-wider text-[#B91C1C]">{t.speak.quickTry}</p>
+          <div className="mt-2.5 flex flex-wrap justify-center gap-2">
             {QUICK_SENTENCES.map((phrase) => (
-              <button
+              <motion.button
                 key={phrase}
                 type="button"
+                whileHover={{ y: -2 }}
+                whileTap={{ scale: 0.97 }}
                 disabled={loading}
                 onClick={() => handleVoiceResult({ text: phrase })}
-                className="min-h-[38px] rounded-full border border-[#DCE3D5] bg-[#F5EFE0] px-3.5 text-sm font-semibold text-[#1F2922] hover:bg-[#E5EFE3] hover:text-[#1E4D2B]"
+                className="min-h-[38px] rounded-full border border-[#E2E8F0] bg-white px-4 text-sm font-medium text-[#0F172A] shadow-2xs transition hover:border-[#B91C1C] hover:bg-[#FFF5F5] hover:text-[#B91C1C]"
               >
                 {phrase}
-              </button>
+              </motion.button>
             ))}
           </div>
         </div>
@@ -611,15 +727,21 @@ export default function SpeakPage({ products, onApplyVoiceItems, onProductsChang
         {messages.map((msg) => {
           const displayText = msg.id === "welcome" ? t.speak.welcomeBot : msg.text;
           return (
-            <div key={msg.id} className="stockpal-surface rounded-2xl p-4 space-y-3">
+            <motion.div
+              key={msg.id}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+              className="stockpal-surface rounded-2xl p-5 space-y-3"
+            >
               <div className="flex items-center justify-between gap-2">
-                <p className="text-base font-bold text-[#1F2922]">{displayText}</p>
+                <p className="text-base font-bold text-[#0F172A]">{displayText}</p>
                 {msg.sender === "assistant" && msg.id !== "welcome" && (
                   <button
                     type="button"
                     onClick={() => speakTextAloud(displayText)}
                     aria-label={t.speak.playReply}
-                    className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-full bg-[#E5EFE3] text-[#1E4D2B]"
+                    className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-full bg-[#FFF5F5] text-[#B91C1C]"
                   >
                     <Volume2 className="h-4 w-4" />
                   </button>
@@ -628,33 +750,33 @@ export default function SpeakPage({ products, onApplyVoiceItems, onProductsChang
 
               {msg.items && msg.items.length > 0 && (
                 <div className="space-y-2">
-                  <p className="text-xs font-bold uppercase text-[#5A685D]">{t.speak.understoodTitle}</p>
+                  <p className="text-xs font-extrabold uppercase tracking-wider text-[#64748B]">{t.speak.understoodTitle}</p>
                   {msg.items.map((item, idx) => (
                     <div
                       key={idx}
-                      className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5 ${
+                      className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-3.5 ${
                         item.needs_check
-                          ? "border-amber-200 bg-amber-50 text-amber-950"
-                          : "border-[#DCE3D5] bg-[#E5EFE3]/60 text-[#1F2922]"
+                          ? "border-amber-200 bg-amber-50 text-[#0F172A]"
+                          : "border-[#FECACA] bg-[#FFF5F5]/70 text-[#0F172A]"
                       }`}
                     >
                       <div>
-                        <p className="text-base font-extrabold">{resolveProductName(item)}</p>
+                        <p className="text-base font-bold">{resolveProductName(item)}</p>
                         {item.needs_check ? (
-                          <p className="mt-0.5 flex items-center gap-1 text-sm font-semibold text-amber-900">
-                            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600" />
+                          <p className="mt-0.5 flex items-center gap-1 text-sm font-semibold text-amber-800">
+                            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-500" />
                             <span>{item.why || t.speak.checkLabel}</span>
                           </p>
                         ) : (
-                          <p className="mt-0.5 flex items-center gap-1 text-sm font-semibold text-[#1E4D2B]">
-                            <CheckCircle2 className="h-4 w-4" />
+                          <p className="mt-0.5 flex items-center gap-1 text-sm font-semibold text-[#B91C1C]">
+                            <CheckCircle2 className="h-4 w-4 text-[#DC2626]" />
                             <span>{t.speak.readyLabel}</span>
                           </p>
                         )}
                       </div>
 
                       <div className="flex items-center gap-2">
-                        <span className="rounded-full bg-white px-3 py-1 text-sm font-extrabold text-[#1E4D2B]">
+                        <span className="rounded-full border border-[#E2E8F0] bg-white px-3.5 py-1 text-sm font-bold text-[#B91C1C]">
                           {item.qty !== null && item.qty !== undefined
                             ? `${item.qty} ${item.unit || ""}`
                             : "qty?"}
@@ -663,7 +785,7 @@ export default function SpeakPage({ products, onApplyVoiceItems, onProductsChang
                           <button
                             type="button"
                             onClick={() => openDiscovery(msg.id, idx, item)}
-                            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#1E4D2B] px-3.5 text-xs font-bold text-white"
+                            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#B91C1C] px-4 text-xs font-bold text-white"
                           >
                             <Search className="h-3.5 w-3.5" />
                             <span>{t.speak.lookupBtn} &ldquo;{item.heard}&rdquo;</span>
@@ -674,7 +796,7 @@ export default function SpeakPage({ products, onApplyVoiceItems, onProductsChang
                   ))}
                 </div>
               )}
-            </div>
+            </motion.div>
           );
         })}
         <div ref={chatEndRef} />

@@ -14,8 +14,8 @@ export default defineConfig({
         name: "StockPal — Kirana Reorder Assistant",
         short_name: "StockPal",
         description: "Voice-first reorder assistant for kirana shops and distributors.",
-        theme_color: "#4C1526",
-        background_color: "#FBF7EF",
+        theme_color: "#6D1B63",
+        background_color: "#F5F4F0",
         display: "standalone",
         start_url: "/",
         icons: [
