@@ -13,8 +13,17 @@ from app.deps import get_current_user
 from app.models import Product, Shop, User, VoiceNote
 from app.schemas import VoiceOut, VoiceStatusOut, VoiceTextIn
 from app.security import rate_limiter
-from app.services.product_discovery import accessible_products_filter
-from app.services.voice_parser import parse_order_basic, validate_order_items
+from app.services.product_discovery import (
+    accessible_products_filter,
+    detect_script_language,
+    discover_product,
+    is_vague_unknown,
+)
+from app.services.voice_parser import (
+    detect_script_language as detect_voice_lang,
+    parse_order_basic,
+    validate_order_items,
+)
 
 router = APIRouter(tags=["voice"])
 
@@ -106,6 +115,19 @@ async def process_voice(
         raw_items = parse_order_basic(transcript, products_dicts)
 
     items = validate_order_items(raw_items, products_dicts, transcript)
+    detected_lang = detect_voice_lang(transcript)
+
+    # Auto-run web/Google discovery directly when Speak encounters an unknown regional product
+    if shop is not None:
+        for item in items:
+            if item.product_id is None and item.heard and not is_vague_unknown(item.heard):
+                disc = await discover_product(
+                    db,
+                    shop.id,
+                    item.heard,
+                    prefer_lang=detect_script_language(item.heard),
+                )
+                item.discovery_candidates = disc.candidates
 
     voice_note = VoiceNote(
         user_id=current_user.id,
@@ -117,4 +139,9 @@ async def process_voice(
     db.add(voice_note)
     db.commit()
 
-    return VoiceOut(transcript=transcript, mode=mode, items=items)
+    return VoiceOut(
+        transcript=transcript,
+        mode=mode,
+        detected_language=detected_lang,
+        items=items,
+    )

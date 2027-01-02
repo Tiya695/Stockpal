@@ -218,3 +218,49 @@ def test_grains_pulses_greens_and_hindi_voice(client):
     assert hi_items[0]["qty"] == 5 and hi_items[0]["needs_check"] is False
     assert hi_items[1]["qty"] == 4 and hi_items[1]["unit"] == "bundle" and hi_items[1]["needs_check"] is False
 
+
+def test_day_to_day_regional_hindi_nlp_and_auto_discovery(client, monkeypatch):
+    token = _shop_token(client)
+    headers = {"Authorization": f"Bearer {token}"}
+
+    # 1. "Chai ki patti", Devanagari numerals "२", colloquial "dedh", and Hindi "चाय की पत्ती"
+    r1 = client.post(
+        "/voice",
+        headers=headers,
+        json={"text": "2 packet chai ki patti aur dedh kilo arhar ki dal aur ५ किलो गेहूं का आटा"},
+    )
+    assert r1.status_code == 200
+    items = r1.json()["items"]
+    assert len(items) == 3
+    assert items[0]["product_id"] is not None and items[0]["qty"] == 2 and items[0]["needs_check"] is False
+    assert items[1]["product_id"] is not None and items[1]["qty"] == 1.5 and items[1]["needs_check"] is False
+    assert items[2]["product_id"] is not None and items[2]["qty"] == 5 and items[2]["needs_check"] is False
+
+    # 2. Hindi phrase "चाय की पत्ती के २ पैकेट भेजो"
+    r2 = client.post("/voice", headers=headers, json={"text": "चाय की पत्ती के २ पैकेट भेजो"})
+    assert r2.status_code == 200
+    b2 = r2.json()
+    assert b2["detected_language"] == "hi"
+    assert len(b2["items"]) == 1
+    assert b2["items"][0]["product_id"] is not None
+    assert b2["items"][0]["qty"] == 2
+    assert b2["items"][0]["needs_check"] is False
+
+    # 3. Unknown term triggers automatic Google/Web research right inside POST /voice
+    async def fake_get(self, url, **kwargs):
+        u = str(url)
+        if "google.com/search" in u:
+            html_body = '<html><body><h3 class="LC20lb">Gond Katira (Edible Gum) - Indian Grocery</h3><a href="/url?q=https://example.com/gond">link</a></body></html>'
+            return httpx.Response(200, text=html_body)
+        return httpx.Response(200, json={})
+
+    monkeypatch.setattr(httpx.AsyncClient, "get", fake_get)
+    r3 = client.post("/voice", headers=headers, json={"text": "2 kilo Gond bhejo"})
+    assert r3.status_code == 200
+    u_item = r3.json()["items"][0]
+    assert u_item["product_id"] is None
+    assert u_item["heard"].lower() == "gond"
+    assert u_item["qty"] == 2
+    assert len(u_item["discovery_candidates"]) >= 1
+    assert any(c["source"] == "Google Search" for c in u_item["discovery_candidates"])
+

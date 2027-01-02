@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
+import { formatNum, useLanguage } from "../i18n";
 
 const EASE = [0.22, 1, 0.36, 1];
 
@@ -162,6 +163,7 @@ export function StaggerItem({ children, className = "" }) {
 }
 
 export function AnimatedNumber({ value = 0, prefix = "", suffix = "", durationMs = 650 }) {
+  const { lang } = useLanguage();
   const reduced = useReducedMotion();
   const target = Number(value) || 0;
   const [display, setDisplay] = useState(reduced ? target : 0);
@@ -191,7 +193,7 @@ export function AnimatedNumber({ value = 0, prefix = "", suffix = "", durationMs
   return (
     <span>
       {prefix}
-      {display.toLocaleString("en-IN")}
+      {formatNum(display, lang)}
       {suffix}
     </span>
   );

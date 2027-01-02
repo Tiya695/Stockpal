@@ -47,8 +47,9 @@ export default function ProfilePage({ user, installPrompt, onClearInstallPrompt,
           </div>
           <div>
             <h2 className="text-xl font-bold text-[#0F172A]">{user?.name}</h2>
-            <p className="text-sm font-semibold text-[#64748B] capitalize">
-              {t.profile.role}: {user?.role}
+            <p className="text-sm font-semibold text-[#64748B]">
+              {t.profile.role}:{" "}
+              {user?.role === "distributor" ? t.profile.roleDistributor : t.profile.roleShop}
             </p>
           </div>
         </div>

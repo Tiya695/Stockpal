@@ -8,7 +8,7 @@ import ErrorBanner from "../components/ErrorBanner";
 import { FadeUp, ScrollItem } from "../components/MotionPrimitives";
 import ProductVisual from "../components/ProductVisual";
 import StatusBadge from "../components/StatusBadge";
-import { useLanguage } from "../i18n";
+import { formatNum, translateProductName, translateUnit, useLanguage } from "../i18n";
 
 export default function PredictPage() {
   const navigate = useNavigate();
@@ -62,26 +62,28 @@ export default function PredictPage() {
   }
 
   function buildPlainMessage(item) {
+    const dispName = translateProductName(item.name, lang);
+    const dispUnit = translateUnit(item.unit, lang);
     if (item.data_source === "none" && item.current_stock > 0 && item.recommended_qty <= 0) {
       return t.predict.noDataYet;
     }
     if (item.current_stock <= 0) {
       return lang === "hi"
-        ? `${item.name} ${t.predict.alreadyEmpty}${item.recommended_qty > 0 ? ` कम से कम ${item.recommended_qty} ${item.unit} मंगाएं।` : ""}`
-        : `${item.name} ${t.predict.alreadyEmpty}${item.recommended_qty > 0 ? ` Consider ordering ${item.recommended_qty} ${item.unit}.` : ""}`;
+        ? `${dispName} ${t.predict.alreadyEmpty}${item.recommended_qty > 0 ? ` कम से कम ${formatNum(item.recommended_qty, lang)} ${dispUnit} मंगाएं।` : ""}`
+        : `${dispName} ${t.predict.alreadyEmpty}${item.recommended_qty > 0 ? ` Consider ordering ${item.recommended_qty} ${dispUnit}.` : ""}`;
     }
     if (item.days_until_stockout !== null && item.days_until_stockout <= horizonDays) {
       const daysRounded = Math.max(1, Math.round(item.days_until_stockout));
       return lang === "hi"
-        ? `${item.name} लगभग ${daysRounded} ${t.predict.daysWord} में खत्म हो सकता है।${item.recommended_qty > 0 ? ` कम से कम ${item.recommended_qty} ${item.unit} और खरीदें।` : ""}`
-        : `${item.name} ${t.predict.mayRunOutIn} ${daysRounded} ${t.predict.daysWord}.${item.recommended_qty > 0 ? ` Consider ordering ${item.recommended_qty} ${item.unit}.` : ""}`;
+        ? `${dispName} लगभग ${formatNum(daysRounded, lang)} ${t.predict.daysWord} में खत्म हो सकता है।${item.recommended_qty > 0 ? ` कम से कम ${formatNum(item.recommended_qty, lang)} ${dispUnit} और खरीदें।` : ""}`
+        : `${dispName} ${t.predict.mayRunOutIn} ${daysRounded} ${t.predict.daysWord}.${item.recommended_qty > 0 ? ` Consider ordering ${item.recommended_qty} ${dispUnit}.` : ""}`;
     }
     if (item.recommended_qty > 0) {
       return lang === "hi"
-        ? `${t.predict.needMorePrefix} ${horizonDays} ${t.predict.daysWord} में ${item.recommended_qty} ${item.unit} ${item.name} ${t.predict.moreSuffix}`
-        : `${t.predict.needMorePrefix} ${item.recommended_qty} ${item.unit} ${t.predict.moreSuffix} ${horizonDays} ${t.predict.daysWord}.`;
+        ? `${t.predict.needMorePrefix} ${formatNum(horizonDays, lang)} ${t.predict.daysWord} में ${formatNum(item.recommended_qty, lang)} ${dispUnit} ${dispName} ${t.predict.moreSuffix}`
+        : `${t.predict.needMorePrefix} ${item.recommended_qty} ${dispUnit} ${t.predict.moreSuffix} ${horizonDays} ${t.predict.daysWord}.`;
     }
-    return `${t.predict.sufficientStock} ${horizonDays} ${t.predict.daysWord}.`;
+    return `${t.predict.sufficientStock} ${formatNum(horizonDays, lang)} ${t.predict.daysWord}.`;
   }
 
   return (
@@ -196,7 +198,9 @@ export default function PredictPage() {
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-3">
                           <ProductVisual name={item.name} category={item.category} size="sm" />
-                          <h2 className="text-lg font-bold text-[#0F172A]">{item.name}</h2>
+                          <h2 className="text-lg font-bold text-[#0F172A]">
+                            {translateProductName(item.name, lang)}
+                          </h2>
                         </div>
                         <div className="flex flex-wrap items-center gap-1.5">
                           <StatusBadge status={item.status} />
@@ -220,7 +224,7 @@ export default function PredictPage() {
                             {t.predict.currentStock}
                           </span>
                           <span className="mt-1 block text-lg font-bold text-[#0F172A]">
-                            {item.current_stock} {item.unit}
+                            {formatNum(item.current_stock, lang)} {translateUnit(item.unit, lang)}
                           </span>
                         </div>
                         <div className="rounded-2xl border border-[#FECACA] bg-[#FFF5F5] px-4 py-3">
@@ -228,7 +232,9 @@ export default function PredictPage() {
                             {t.predict.suggestedOrder}
                           </span>
                           <span className="mt-1 block text-lg font-bold text-[#B91C1C]">
-                            {item.recommended_qty > 0 ? `${item.recommended_qty} ${item.unit}` : "—"}
+                            {item.recommended_qty > 0
+                              ? `${formatNum(item.recommended_qty, lang)} ${translateUnit(item.unit, lang)}`
+                              : "—"}
                           </span>
                         </div>
                       </div>
@@ -237,9 +243,9 @@ export default function PredictPage() {
                         <span>{srcLabel}</span>
                         {demandForHorizon(item) > 0 && (
                           <span>
-                            {t.predict.neededForHorizon} ({horizonDays}d):{" "}
+                            {t.predict.neededForHorizon} ({formatNum(horizonDays, lang)} {t.predict.daysWord}):{" "}
                             <strong className="text-[#0F172A]">
-                              {demandForHorizon(item)} {item.unit}
+                              {formatNum(demandForHorizon(item), lang)} {translateUnit(item.unit, lang)}
                             </strong>
                           </span>
                         )}
@@ -265,7 +271,7 @@ export default function PredictPage() {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h2 className="text-lg font-bold text-[#0F172A]">
-                      {forecastDetail.product_name} — {horizonDays}d Trend
+                      {translateProductName(forecastDetail.product_name, lang)} — {formatNum(horizonDays, lang)} {t.predict.daysWord}
                     </h2>
                   </div>
                   {forecastDetail.model_comparison?.length > 0 && (

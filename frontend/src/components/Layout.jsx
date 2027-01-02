@@ -19,10 +19,10 @@ import {
   X,
 } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
-import { LanguageSelector, useLanguage } from "../i18n";
+import { formatNum, LanguageSelector, useLanguage } from "../i18n";
 
 export default function Layout({ user, draftCount = 0, isOnline = true, children }) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const isDistributor = user?.role === "distributor";
@@ -135,7 +135,7 @@ export default function Layout({ user, draftCount = 0, isOnline = true, children
                       : "bg-[#F1F5F9] text-[#0F172A]"
                   }`}
                 >
-                  {draftCount}
+                  {formatNum(draftCount, lang)}
                 </span>
               </NavLink>
             )}
@@ -264,7 +264,7 @@ export default function Layout({ user, draftCount = 0, isOnline = true, children
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#FCA5A5] opacity-75" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-[#FCA5A5]" />
               </span>
-              <span>{isOnline ? "Live & Synced" : "Offline"}</span>
+              <span>{isOnline ? t.profile.liveSynced : t.profile.offline}</span>
             </div>
           </div>
 
@@ -309,8 +309,11 @@ export default function Layout({ user, draftCount = 0, isOnline = true, children
             </h3>
             <div className="mt-3 space-y-1.5 text-sm text-[#D8B8B8]">
               <p className="font-semibold text-white">{user?.shop_name || user?.name}</p>
-              <p className="capitalize">{t.profile.role}: {user?.role}</p>
-              {user?.phone && <p>{user.phone}</p>}
+              <p>
+                {t.profile.role}:{" "}
+                {user?.role === "distributor" ? t.profile.roleDistributor : t.profile.roleShop}
+              </p>
+              {user?.phone && <p>{formatNum(user.phone, lang, { useGrouping: false })}</p>}
             </div>
           </div>
         </div>

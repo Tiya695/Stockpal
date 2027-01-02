@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { formatNum, translateUnit, useLanguage } from "../i18n";
 
 export default function DemandChart({
   historicalSeries = [],
@@ -6,9 +7,11 @@ export default function DemandChart({
   horizonDays = 7,
   unit = "kg",
 }) {
+  const { lang } = useLanguage();
   if (!historicalSeries || historicalSeries.length === 0) {
     return null;
   }
+  const unitLabel = translateUnit(unit, lang);
 
   const horizonScaled =
     horizonDays === 3
@@ -72,7 +75,7 @@ export default function DemandChart({
                 fill="#64748B"
                 fontWeight="600"
               >
-                {tickVal}
+                {formatNum(tickVal, lang)}
               </text>
             </g>
           );
@@ -107,7 +110,7 @@ export default function DemandChart({
                 fontWeight="700"
                 fill="#0F172A"
               >
-                {pt.val} {unit}
+                {formatNum(pt.val, lang)} {unitLabel}
               </text>
               <text
                 x={x + barW / 2}
@@ -117,7 +120,7 @@ export default function DemandChart({
                 fontWeight="600"
                 fill={pt.isForecast ? "#B91C1C" : "#64748B"}
               >
-                {pt.label}
+                {lang === "hi" ? formatNum(pt.label, lang) : pt.label}
               </text>
             </g>
           );

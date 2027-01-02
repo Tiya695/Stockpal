@@ -158,14 +158,16 @@ const TRANSLATIONS = {
       recentTitle: "Recent Stock Movements",
       noMovements: "No stock movements logged yet.",
       useDetails: "Use Details Below",
+      shopInventoryTitle: "Your Shop Inventory",
+      qtyPlaceholder: "1",
     },
     speak: {
       title: "Speak — Order by Voice",
-      subtitle: "Press the mic and speak naturally in Hindi, Hinglish, or English. Nothing is ordered until you confirm.",
+      subtitle: "Press the buddy and speak naturally in Hindi, Hinglish, or English. Nothing is ordered until you confirm.",
       tapToSpeak: "Tap or Hold to Speak",
       listening: "Listening... Tap to Send",
-      exampleHint: 'Try saying: "5 kilo chawal aur 2 litre tel" or "Mahua ke 5 kilo add karo"',
-      orType: "Or type your order here (e.g. 10 kilo rice bhejo)",
+      exampleHint: 'Try saying: "5 kilo chai ki patti" or "Mahua ke 5 kilo add karo"',
+      orType: "Or type your order here (e.g. 2 packet chai ki patti bhejo)",
       sendBtn: "Send",
       quickTry: "Quick Phrases (Tap to test):",
       understoodTitle: "StockPal understood:",
@@ -174,15 +176,16 @@ const TRANSLATIONS = {
       lookupBtn: "Lookup / Add",
       confirmBtn: "Confirm Order →",
       notInInvHeading: "is not in your inventory yet",
-      notInInvSub: "Confirm a match below or add this regional product so StockPal remembers it next time.",
-      possibleMatches: "Possible Matches",
+      notInInvSub: "Is this what you meant? Review Google / Web matches below and confirm to save:",
+      possibleMatches: "Google & Web Search Matches",
       saveAliasFor: "Save as Alias for",
-      prefillBtn: "Prefill Details",
+      prefillBtn: "Yes, use this match",
       confirmAndSaveCatalog: "Confirm & Save",
-      checkingRefs: "Checking catalog and trusted references...",
+      checkingRefs: "Searching Google & web catalog references...",
       micBlocked: "Microphone permission blocked. You can still type your order below.",
-      welcomeBot: 'Namaste! Tap the mic and speak your order (for example: "5 kilo rice and 2 litre oil"). Nothing is sent until you confirm.',
+      welcomeBot: 'Namaste! Tap to speak your order (for example: "5 kilo rice and 2 packet chai ki patti"). Nothing is sent until you confirm.',
       playReply: "Play spoken reply",
+      autoResearchPrompt: "Is this what you meant? Tap a result to confirm:",
     },
     predict: {
       title: "Predict — Stock Planning Ahead",
@@ -289,6 +292,10 @@ const TRANSLATIONS = {
     profile: {
       title: "Shop & App Settings",
       role: "Account Type",
+      roleShop: "Shopkeeper",
+      roleDistributor: "Distributor",
+      liveSynced: "Live & Synced",
+      offline: "Offline",
       shopBusiness: "Shop / Business",
       languagePref: "App Language",
       installTitle: "Install StockPal on Phone",
@@ -341,9 +348,9 @@ const TRANSLATIONS = {
     auth: {
       tagline: "किराना दुकानों के लिए आसान स्टॉक और आवाज़ से ऑर्डर।",
       loginTitle: "अपने खाते में लॉग इन करें",
-      loginSub: "अपना 10-अंकों का मोबाइल नंबर और पासवर्ड डालें।",
+      loginSub: "अपना १०-अंकों का मोबाइल नंबर और पासवर्ड डालें।",
       mobileLabel: "मोबाइल नंबर",
-      mobilePlaceholder: "10-अंकों का मोबाइल नंबर",
+      mobilePlaceholder: "१०-अंकों का मोबाइल नंबर",
       passwordLabel: "पासवर्ड",
       passwordPlaceholder: "पासवर्ड डालें",
       forgotLink: "पासवर्ड भूल गए?",
@@ -360,17 +367,17 @@ const TRANSLATIONS = {
       backToLogin: "लॉग इन पर वापस जाएं",
       yourName: "आपका नाम",
       shopName: "दुकान का नाम",
-      mobile10: "10-अंकों का मोबाइल नंबर",
-      password8: "पासवर्ड (कम से कम 8 अक्षर)",
+      mobile10: "१०-अंकों का मोबाइल नंबर",
+      password8: "पासवर्ड (कम से कम ८ अक्षर)",
       minChars: "न्यूनतम अक्षर",
       signupBtn: "खाता बनाएं",
       creatingAccount: "खाता बन रहा है...",
       forgotTitle: "पासवर्ड रीसेट करें",
-      forgotStep1: "अपना पंजीकृत 10-अंकों का मोबाइल नंबर डालें।",
-      forgotStep2: "6-अंकों का कोड और नया पासवर्ड डालें।",
+      forgotStep1: "अपना पंजीकृत १०-अंकों का मोबाइल नंबर डालें।",
+      forgotStep2: "६-अंकों का कोड और नया पासवर्ड डालें।",
       sendCode: "रीसेट कोड भेजें",
       updatePassword: "पासवर्ड बदलें",
-      resetCode: "6-अंकों का कोड",
+      resetCode: "६-अंकों का कोड",
       newPassword: "नया पासवर्ड",
       passwordUpdated: "पासवर्ड बदल गया! लॉग इन पेज पर जा रहे हैं...",
     },
@@ -400,11 +407,11 @@ const TRANSLATIONS = {
       filterAll: "सभी",
       emptyTitle: "StockPal में स्वागत है — अपनी दुकान का असली स्टॉक जोड़ें",
       emptySub: "नए खाते में कोई नकली सामान नहीं डाला जाता। शुरू करने के लिए अपना मौजूदा स्टॉक जोड़ें।",
-      step1Title: "1. मौजूदा स्टॉक और कीमत जोड़ें",
+      step1Title: "१. मौजूदा स्टॉक और कीमत जोड़ें",
       step1Desc: "दुकान में अभी कितना सामान है और थोक खरीद कीमत क्या है, यह डालें।",
-      step2Title: "2. बिक्री लिखें या बिल अपलोड करें",
+      step2Title: "२. बिक्री लिखें या बिल अपलोड करें",
       step2Desc: "रोज़ की बिक्री लिखें या पुराने खरीद बिल अपलोड करें ताकि सही अनुमान मिले।",
-      step3Title: "3. बोलकर आसानी से ऑर्डर करें",
+      step3Title: "३. बोलकर आसानी से ऑर्डर करें",
       step3Desc: "हिंदी, हिंग्लिश या महुआ जैसे स्थानीय नाम बोलें और पुष्टि करके ऑर्डर भेजें।",
       goInventory: "स्टॉक सेटअप खोलें",
       goSpeak: "बोलकर ऑर्डर आज़माएं",
@@ -420,10 +427,10 @@ const TRANSLATIONS = {
       advancedToolsBtn: "स्थानीय सामान खोजें व बिल CSV",
       hideAdvanced: "अतिरिक्त विकल्प बंद करें",
       checklistTitle: "दुकान सेटअप स्थिति",
-      stepProfile: "1. दुकान प्रोफ़ाइल",
-      stepStock: "2. शुरुआती स्टॉक",
-      stepPrices: "3. असली कीमत दर्ज",
-      stepHistory: "4. बिक्री / बिल दर्ज",
+      stepProfile: "१. दुकान प्रोफ़ाइल",
+      stepStock: "२. शुरुआती स्टॉक",
+      stepPrices: "३. असली कीमत दर्ज",
+      stepHistory: "४. बिक्री / बिल दर्ज",
       emptyTitle: "अभी कोई स्टॉक दर्ज नहीं है",
       emptySub: "अपना शुरुआती स्टॉक और कीमत जोड़ने के लिए ऊपर '+ स्टॉक जोड़ें / बदलें' दबाएं।",
       stockLabel: "स्टॉक",
@@ -441,8 +448,8 @@ const TRANSLATIONS = {
       saveStockBtn: "स्टॉक और कीमत सेव करें",
       savingStock: "सेव हो रहा है...",
       discoverTitle: "स्थानीय / नया सामान खोजें या जोड़ें",
-      discoverSub: "महुआ जैसा कोई स्थानीय सामान सूची में नहीं है? खोजें, जांचें और जोड़ें।",
-      discoverPlaceholder: "सामान का नाम लिखें (जैसे Mahua)",
+      discoverSub: "महुआ या गोंद जैसा कोई स्थानीय सामान सूची में नहीं है? Google और वेब पर खोजें, पुष्टि करें और जोड़ें।",
+      discoverPlaceholder: "सामान का नाम लिखें (जैसे महुआ या गोंद)",
       discoverBtn: "खोजें",
       searching: "खोज रहे हैं...",
       confirmAddRegional: "पुष्टि करें और नया सामान जोड़ें",
@@ -453,14 +460,16 @@ const TRANSLATIONS = {
       recentTitle: "हालिया स्टॉक लेन-देन",
       noMovements: "अभी कोई स्टॉक गतिविधि दर्ज नहीं है।",
       useDetails: "नीचे विवरण भरें",
+      shopInventoryTitle: "आपकी दुकान का स्टॉक",
+      qtyPlaceholder: "१",
     },
     speak: {
       title: "बोलें — आवाज़ से सामान मंगाएं",
-      subtitle: "माइक दबाकर हिंदी, हिंग्लिश या अंग्रेज़ी में बोलें। आपकी पुष्टि के बिना ऑर्डर नहीं भेजा जाएगा।",
+      subtitle: "बटन दबाकर हिंदी, हिंग्लिश या अंग्रेज़ी में बोलें। आपकी पुष्टि के बिना ऑर्डर नहीं भेजा जाएगा।",
       tapToSpeak: "बोलने के लिए माइक दबाएं",
       listening: "सुन रहे हैं... भेजने के लिए दबाएं",
-      exampleHint: 'उदाहरण: "5 किलो चावल और 2 लीटर तेल" या "महुआ के 5 किलो जोड़ो"',
-      orType: "या यहाँ लिखें (जैसे: 10 kilo rice bhejo)",
+      exampleHint: 'उदाहरण: "५ किलो चाय की पत्ती" या "महुआ के ५ किलो जोड़ो"',
+      orType: "या यहाँ लिखें (जैसे: २ पैकेट चाय की पत्ती भेजो)",
       sendBtn: "भेजें",
       quickTry: "जल्दी आज़माएं (टैप करें):",
       understoodTitle: "StockPal ने समझा:",
@@ -469,22 +478,23 @@ const TRANSLATIONS = {
       lookupBtn: "खोजें / जोड़ें",
       confirmBtn: "ऑर्डर कन्फर्म करें →",
       notInInvHeading: "अभी आपकी सूची में नहीं है",
-      notInInvSub: "नीचे दिए सुझाव चुनें या नया सामान जोड़ें ताकि अगली बार बोलने पर तुरंत पहचान हो जाए।",
-      possibleMatches: "संभावित मिलान",
+      notInInvSub: "क्या आपका मतलब यही है? नीचे Google और वेब के सुझाव चुनें या नया सामान जोड़ें:",
+      possibleMatches: "Google व वेब खोज परिणाम",
       saveAliasFor: "इसके नाम से जोड़ें:",
-      prefillBtn: "विवरण भरें",
+      prefillBtn: "हाँ, यही सामान चुनें",
       confirmAndSaveCatalog: "पुष्टि करें और सेव करें",
-      checkingRefs: "सूची और विश्वसनीय स्रोतों में खोज रहे हैं...",
+      checkingRefs: "Google व विश्वसनीय स्रोतों में खोज रहे हैं...",
       micBlocked: "माइक की अनुमति नहीं है। आप नीचे लिखकर ऑर्डर दे सकते हैं।",
-      welcomeBot: 'नमस्ते! माइक दबाकर अपना ऑर्डर बोलें (जैसे: "5 किलो चावल और 2 लीटर तेल")। आपकी पुष्टि के बाद ही ऑर्डर जाएगा।',
+      welcomeBot: 'नमस्ते! दबाकर अपना ऑर्डर बोलें (जैसे: "५ किलो चावल और २ पैकेट चाय की पत्ती")। आपकी पुष्टि के बाद ही ऑर्डर जाएगा।',
       playReply: "जवाब सुनें",
+      autoResearchPrompt: "क्या आपका मतलब यही है? पुष्टि करने के लिए चुनें:",
     },
     predict: {
       title: "अनुमान — आगे की तैयारी",
       subtitle: "जानें कि कौन-सा सामान जल्दी खत्म हो सकता है और आगे कितना मंगाना चाहिए।",
-      days3: "3 दिन",
-      days7: "7 दिन",
-      days14: "14 दिन",
+      days3: "३ दिन",
+      days7: "७ दिन",
+      days14: "१४ दिन",
       emptyTitle: "अनुमान के लिए अभी पर्याप्त बिक्री या बिल इतिहास नहीं है",
       emptySub: "सही अनुमान पाने के लिए इन्वेंटरी में रोज़ की बिक्री लिखें या पुराने खरीद बिल अपलोड करें।",
       goInventory: "इन्वेंटरी पर जाएं",
@@ -584,6 +594,10 @@ const TRANSLATIONS = {
     profile: {
       title: "दुकान और ऐप सेटिंग्स",
       role: "खाता प्रकार",
+      roleShop: "दुकानदार",
+      roleDistributor: "डिस्ट्रीब्यूटर",
+      liveSynced: "लाइव और सिंक",
+      offline: "ऑफ़लाइन",
       shopBusiness: "दुकान / व्यवसाय",
       languagePref: "ऐप की भाषा",
       installTitle: "फोन पर StockPal ऐप इंस्टॉल करें",
@@ -594,6 +608,139 @@ const TRANSLATIONS = {
     },
   },
 };
+
+const HI_DIGITS = ["०", "१", "२", "३", "४", "५", "६", "७", "८", "९"];
+
+export function toHindiDigits(val) {
+  return String(val ?? "").replace(/[0-9]/g, (d) => HI_DIGITS[Number(d)]);
+}
+
+export function fromHindiDigits(val) {
+  return String(val ?? "").replace(/[०-९]/g, (d) => String(HI_DIGITS.indexOf(d)));
+}
+
+export function formatNum(val, lang = "en", options = undefined) {
+  if (val === null || val === undefined || val === "") return "";
+  const num = typeof val === "number" ? val : Number(fromHindiDigits(val));
+  if (Number.isNaN(num)) {
+    return lang === "hi" ? toHindiDigits(val) : String(val);
+  }
+  const formatted = num.toLocaleString("en-IN", options);
+  return lang === "hi" ? toHindiDigits(formatted) : formatted;
+}
+
+export function formatCurrency(val, lang = "en", options = { maximumFractionDigits: 0 }) {
+  return `₹${formatNum(val, lang, options)}`;
+}
+
+const UNIT_HI_MAP = {
+  kg: "किलो",
+  l: "लीटर",
+  g: "ग्राम",
+  packet: "पैकेट",
+  bundle: "गड्डी",
+  pcs: "पीस",
+  bag: "बोरी",
+  dozen: "दर्जन",
+  box: "डिब्बा",
+  bottle: "बोतल",
+};
+
+export function translateUnit(unit, lang = "en") {
+  if (!unit) return "";
+  const key = String(unit).trim().toLowerCase();
+  return lang === "hi" ? UNIT_HI_MAP[key] || unit : unit;
+}
+
+const PRODUCT_HI_MAP = {
+  rice: "चावल",
+  wheat: "गेहूं",
+  "wheat flour": "गेहूं का आटा",
+  maida: "मैदा",
+  suji: "सूजी",
+  besan: "बेसन",
+  poha: "पोहा",
+  dalia: "दलिया",
+  bajra: "बाजरा",
+  jowar: "ज्वार",
+  ragi: "रागी",
+  maize: "मक्का",
+  barley: "जौ",
+  oats: "ओट्स",
+  sabudana: "साबूदाना",
+  "brown rice": "ब्राउन राइस",
+  murmura: "मुरमुरा",
+  sattu: "सत्तू",
+  rajgira: "राजगीरा",
+  kuttu: "कुट्टू",
+  kangni: "कंगनी",
+  quinoa: "क्विनोआ",
+  makhana: "मखाना",
+  "toor dal": "तूर दाल",
+  "moong dal": "मूंग दाल",
+  "masoor dal": "मसूर दाल",
+  "chana dal": "चना दाल",
+  "urad dal": "उड़द दाल",
+  rajma: "राजमा",
+  "kabuli chana": "काबुली चना",
+  "kala chana": "काला चना",
+  soyabean: "सोयाबीन",
+  spinach: "पालक",
+  "coriander leaves": "हरा धनिया",
+  "fenugreek leaves": "मेथी",
+  "mint leaves": "पुदीना",
+  "mustard greens": "सरसों साग",
+  bathua: "बथुआ",
+  "amaranth leaves": "चौलाई साग",
+  "curry leaves": "कड़ी पत्ता",
+  cabbage: "पत्ता गोभी",
+  cauliflower: "फूल गोभी",
+  okra: "भिंडी",
+  "green peas": "मटर",
+  potato: "आलू",
+  onion: "प्याज",
+  tomato: "टमाटर",
+  "green chilli": "हरी मिर्च",
+  sugar: "चीनी",
+  jaggery: "गुड़",
+  oil: "तेल",
+  ghee: "घी",
+  salt: "नमक",
+  tea: "चाय की पत्ती",
+  milk: "दूध",
+  biscuits: "बिस्कुट",
+  soap: "साबुन",
+  turmeric: "हल्दी",
+  cumin: "जीरा",
+  mahua: "महुआ",
+};
+
+const CATEGORY_HI_MAP = {
+  grain: "अनाज",
+  pulse: "दाल",
+  green: "सब्ज़ी / साग",
+  staple: "राशन",
+  regional_produce: "स्थानीय उपज",
+  regional: "स्थानीय",
+  spice: "मसाला",
+  dairy: "डेयरी",
+  other: "अन्य",
+};
+
+export function translateProductName(name, lang = "en", aliases = []) {
+  if (!name) return "";
+  if (lang !== "hi") return name;
+  const key = String(name).trim().toLowerCase();
+  if (PRODUCT_HI_MAP[key]) return PRODUCT_HI_MAP[key];
+  const devAlias = (aliases || []).find((a) => /[\u0900-\u097F]/.test(String(a)));
+  return devAlias || name;
+}
+
+export function translateCategory(cat, lang = "en") {
+  if (!cat) return "";
+  const key = String(cat).trim().toLowerCase();
+  return lang === "hi" ? CATEGORY_HI_MAP[key] || cat : key.replace(/_/g, " ");
+}
 
 const LanguageContext = createContext({
   lang: "en",

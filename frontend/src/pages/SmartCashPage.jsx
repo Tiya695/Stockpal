@@ -16,11 +16,19 @@ import ConfirmDialog from "../components/ConfirmDialog";
 import ErrorBanner from "../components/ErrorBanner";
 import { FadeUp, ScrollItem } from "../components/MotionPrimitives";
 import StatusBadge from "../components/StatusBadge";
-import { useLanguage } from "../i18n";
+import {
+  formatCurrency,
+  formatNum,
+  fromHindiDigits,
+  toHindiDigits,
+  translateProductName,
+  translateUnit,
+  useLanguage,
+} from "../i18n";
 
 export default function SmartCashPage({ onReplaceDraftFromSmartCash }) {
   const navigate = useNavigate();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [budgetInput, setBudgetInput] = useState("5000");
   const [activeTab, setActiveTab] = useState("balanced");
   const [data, setData] = useState(null);
@@ -37,7 +45,7 @@ export default function SmartCashPage({ onReplaceDraftFromSmartCash }) {
     { id: "full", title: t.smartcash.scenFull, desc: t.smartcash.scenFullDesc },
   ];
 
-  const numericBudget = Math.max(0, Number(budgetInput) || 0);
+  const numericBudget = Math.max(0, Number(fromHindiDigits(budgetInput)) || 0);
 
   async function runOptimiser(targetBudget = numericBudget) {
     if (targetBudget <= 0) {
@@ -152,11 +160,13 @@ export default function SmartCashPage({ onReplaceDraftFromSmartCash }) {
             <IndianRupee className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-[#B91C1C]" />
             <input
               id="smartcash-budget"
-              type="number"
-              min="1"
-              step="50"
-              value={budgetInput}
-              onChange={(e) => setBudgetInput(e.target.value)}
+              type="text"
+              inputMode="decimal"
+              value={lang === "hi" ? toHindiDigits(budgetInput) : budgetInput}
+              onChange={(e) => {
+                const raw = fromHindiDigits(e.target.value).replace(/[^\d.]/g, "");
+                setBudgetInput(raw);
+              }}
               className="min-h-[48px] w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] pl-10 pr-4 text-xl font-bold text-[#0F172A] outline-none focus:border-[#B91C1C] focus:bg-white"
             />
           </div>
@@ -173,7 +183,7 @@ export default function SmartCashPage({ onReplaceDraftFromSmartCash }) {
               }}
               className="min-h-[44px] rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-4 text-sm font-semibold text-[#0F172A] hover:border-[#B91C1C] hover:bg-[#FFF5F5] hover:text-[#B91C1C]"
             >
-              ₹{preset.toLocaleString("en-IN")}
+              {formatCurrency(preset, lang)}
             </button>
           ))}
           <button
@@ -230,7 +240,7 @@ export default function SmartCashPage({ onReplaceDraftFromSmartCash }) {
               </p>
               {scData && (
                 <p className={`mt-3 text-xl font-bold ${active ? "text-white" : "text-[#B91C1C]"}`}>
-                  ₹{scData.total_cost.toLocaleString("en-IN")}
+                  {formatCurrency(scData.total_cost, lang)}
                 </p>
               )}
             </motion.button>
@@ -246,7 +256,7 @@ export default function SmartCashPage({ onReplaceDraftFromSmartCash }) {
               {t.smartcash.approvedBudget}
             </span>
             <p className="mt-1 text-2xl font-bold text-[#0F172A]">
-              ₹{numericBudget.toLocaleString("en-IN")}
+              {formatCurrency(numericBudget, lang)}
             </p>
           </div>
           <div>
@@ -254,7 +264,7 @@ export default function SmartCashPage({ onReplaceDraftFromSmartCash }) {
               {t.smartcash.totalCost}
             </span>
             <p className={`mt-1 text-2xl font-bold ${overBudget ? "text-rose-600" : "text-[#0F172A]"}`}>
-              ₹{totalCost.toLocaleString("en-IN")}
+              {formatCurrency(totalCost, lang)}
             </p>
           </div>
           <div>
@@ -262,7 +272,7 @@ export default function SmartCashPage({ onReplaceDraftFromSmartCash }) {
               {t.smartcash.remainingCash}
             </span>
             <p className="mt-1 text-2xl font-bold text-[#B91C1C]">
-              ₹{Math.max(0, remainingBudget).toLocaleString("en-IN")}
+              {formatCurrency(Math.max(0, remainingBudget), lang)}
             </p>
           </div>
         </div>
@@ -274,7 +284,7 @@ export default function SmartCashPage({ onReplaceDraftFromSmartCash }) {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-lg font-bold text-[#0F172A]">
-                {t.smartcash.recommendedTitle} ({editableItems.length})
+                {t.smartcash.recommendedTitle} ({formatNum(editableItems.length, lang)})
               </h2>
             </div>
             {editableItems.length > 0 && (
@@ -296,7 +306,7 @@ export default function SmartCashPage({ onReplaceDraftFromSmartCash }) {
                   className="inline-flex min-h-[42px] items-center gap-2 rounded-full bg-[#B91C1C] px-5 text-sm font-semibold text-white shadow-sm hover:bg-[#881313] disabled:opacity-45"
                 >
                   <ShoppingCart className="h-4 w-4" />
-                  <span>{t.smartcash.orderPlanBtn} (₹{totalCost.toLocaleString("en-IN")})</span>
+                  <span>{t.smartcash.orderPlanBtn} ({formatCurrency(totalCost, lang)})</span>
                 </button>
               </div>
             )}
@@ -324,14 +334,16 @@ export default function SmartCashPage({ onReplaceDraftFromSmartCash }) {
                   <li className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-base font-bold text-[#0F172A]">{item.name}</h3>
+                        <h3 className="text-base font-bold text-[#0F172A]">
+                          {translateProductName(item.name, lang)}
+                        </h3>
                         <StatusBadge status={item.status} />
                       </div>
                       <p className="mt-0.5 text-sm text-[#64748B]">
-                        {t.smartcash.unitCostLabel}: ₹{item.unit_cost}/{item.unit} •{" "}
+                        {t.smartcash.unitCostLabel}: {formatCurrency(item.unit_cost, lang)}/{translateUnit(item.unit, lang)} •{" "}
                         {t.smartcash.lineTotalLabel}:{" "}
                         <strong className="text-[#B91C1C]">
-                          ₹{(item.qty * item.unit_cost).toFixed(0)}
+                          {formatCurrency(Math.round(item.qty * item.unit_cost), lang)}
                         </strong>
                       </p>
                     </div>
@@ -346,7 +358,7 @@ export default function SmartCashPage({ onReplaceDraftFromSmartCash }) {
                         <Minus className="h-4 w-4" />
                       </button>
                       <span className="min-w-[70px] text-center text-base font-bold text-[#0F172A]">
-                        {item.qty} {item.unit}
+                        {formatNum(item.qty, lang)} {translateUnit(item.unit, lang)}
                       </span>
                       <button
                         type="button"
@@ -378,13 +390,13 @@ export default function SmartCashPage({ onReplaceDraftFromSmartCash }) {
           <div className="flex items-center gap-2 text-sm font-extrabold text-[#946305]">
             <AlertTriangle className="h-4 w-4 text-[#F4B83A]" />
             <span>
-              {t.smartcash.excludedTitle} ({currentScenarioObj.excluded_items.length})
+              {t.smartcash.excludedTitle} ({formatNum(currentScenarioObj.excluded_items.length, lang)})
             </span>
           </div>
           <ul className="divide-y divide-[#F5DF9D]/60 rounded-xl bg-white px-4">
             {currentScenarioObj.excluded_items.map((ex) => (
               <li key={ex.product_id} className="py-2.5 text-sm">
-                <span className="font-bold text-[#0F172A]">{ex.name}</span>{" "}
+                <span className="font-bold text-[#0F172A]">{translateProductName(ex.name, lang)}</span>{" "}
                 <span className="text-xs text-[#475569]">— {ex.reason}</span>
               </li>
             ))}
@@ -395,7 +407,7 @@ export default function SmartCashPage({ onReplaceDraftFromSmartCash }) {
       <ConfirmDialog
         open={confirmOpen}
         title={t.smartcash.confirmDialogTitle}
-        message={`${editableItems.length} item(s) — ₹${totalCost.toLocaleString("en-IN")} / ₹${numericBudget.toLocaleString("en-IN")}`}
+        message={`${formatNum(editableItems.length, lang)} ${lang === "hi" ? "सामान" : "item(s)"} — ${formatCurrency(totalCost, lang)} / ${formatCurrency(numericBudget, lang)}`}
         confirmLabel={t.smartcash.confirmDialogBtn}
         busy={placing}
         onConfirm={handleConfirmSmartCashOrder}

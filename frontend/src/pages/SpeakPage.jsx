@@ -19,13 +19,27 @@ import {
 } from "../api";
 import EmoteBuddy from "../components/EmoteBuddy";
 import ErrorBanner from "../components/ErrorBanner";
-import { useLanguage } from "../i18n";
+import {
+  formatNum,
+  translateProductName,
+  translateUnit,
+  useLanguage,
+} from "../i18n";
 
-const QUICK_SENTENCES = [
+const QUICK_SENTENCES_EN = [
   "10 kilo rice bhejo",
+  "2 packet chai ki patti bhejo",
   "Mahua ke 5 kilo add karo",
   "5 kilo bajra aur 3 kilo moong dal",
   "2 gaddi palak aur 1 gaddi dhaniya",
+];
+
+const QUICK_SENTENCES_HI = [
+  "१० किलो चावल भेजो",
+  "२ पैकेट चाय की पत्ती भेजो",
+  "महुआ के ५ किलो जोड़ो",
+  "५ किलो बाजरा और ३ किलो मूंग दाल",
+  "२ गड्डी पालक और १ गड्डी धनिया",
 ];
 
 const CATEGORIES = ["regional_produce", "grain", "pulse", "green", "staple", "spice", "dairy", "other"];
@@ -126,7 +140,15 @@ export default function SpeakPage({ products, onApplyVoiceItems, onProductsChang
   function resolveProductName(item) {
     if (!item.product_id) return item.heard || "Unknown item";
     const found = products.find((p) => p.id === item.product_id);
-    return found ? found.name : item.heard;
+    if (found) return translateProductName(found.name, lang, found.aliases);
+    return translateProductName(item.heard, lang);
+  }
+
+  function formatCandidateTitle(cand, itemLang) {
+    const preferHi = itemLang === "hi" || lang === "hi";
+    if (preferHi && cand.hindi_name) return cand.hindi_name;
+    if (!preferHi && cand.english_name) return cand.english_name;
+    return cand.name;
   }
 
   function speakTextAloud(text) {
@@ -145,15 +167,37 @@ export default function SpeakPage({ products, onApplyVoiceItems, onProductsChang
       const res = await sendVoice(payload);
       const userText = payload.text || res.transcript || "(Voice recording)";
       const reply = buildSpokenReply(res);
+      const msgId = `a-${Date.now() + 1}`;
 
       setMessages((prev) => [
         ...prev,
         { id: `u-${Date.now()}`, sender: "user", text: userText },
-        { id: `a-${Date.now() + 1}`, sender: "assistant", text: reply, items: res.items || [] },
+        { id: msgId, sender: "assistant", text: reply, items: res.items || [] },
       ]);
 
       if (res.items && res.items.length > 0) {
         setLatestItems((prev) => [...prev, ...res.items]);
+        // If Google/Web research ran automatically in /voice for an unknown term, open confirmation directly
+        const unknownIdx = res.items.findIndex(
+          (it) => it.product_id === null && (it.discovery_candidates?.length > 0 || it.heard)
+        );
+        if (unknownIdx !== -1 && res.items[unknownIdx].discovery_candidates?.length > 0) {
+          const uk = res.items[unknownIdx];
+          setDiscoveringFor({ msgId, itemIdx: unknownIdx, item: uk });
+          const top = uk.discovery_candidates[0];
+          const preferredName = formatCandidateTitle(top, uk.detected_language || res.detected_language);
+          setRegName(preferredName || uk.heard || "");
+          setRegCategory(top.suggested_category || "regional_produce");
+          setRegUnit(uk.unit || top.suggested_unit || "kg");
+          setRegPrice("");
+          setDiscoveryRes({
+            query: uk.heard,
+            detected_language: uk.detected_language || res.detected_language || lang,
+            candidates: uk.discovery_candidates,
+            requires_user_confirmation: true,
+            message: t.speak.autoResearchPrompt,
+          });
+        }
       }
     } catch (err) {
       setError(err?.message || "Could not process voice note.");
@@ -162,9 +206,65 @@ export default function SpeakPage({ products, onApplyVoiceItems, onProductsChang
     }
   }
 
+  async function handleQuickConfirmCandidate(cand, msgId, itemIdx, item) {
+    if (savingRegional) return;
+    setSavingRegional(true);
+    setError("");
+    try {
+      const targetLang = item.detected_language || lang;
+      if (cand.product_id) {
+        const updated = await addProductAlias(cand.product_id, item.heard);
+        if (onProductsChanged) {
+          onProductsChanged(products.map((p) => (p.id === updated.id ? updated : p)));
+        }
+        setDiscoveringFor({ msgId, itemIdx, item });
+        applyResolvedProductToChat(updated);
+        setNotice(`Saved alias "${item.heard}" for ${translateProductName(updated.name, lang, updated.aliases)}.`);
+        return;
+      }
+
+      const chosenName = formatCandidateTitle(cand, targetLang);
+      const aliasList = Array.from(
+        new Set(
+          [
+            item.heard,
+            chosenName,
+            cand.name,
+            cand.english_name,
+            cand.hindi_name,
+          ]
+            .filter(Boolean)
+            .map((s) => String(s).trim().toLowerCase())
+        )
+      );
+      const created = await createProduct({
+        name: chosenName,
+        category: cand.suggested_category || "regional_produce",
+        unit: item.unit || cand.suggested_unit || "kg",
+        aliases: aliasList,
+        cost_price: null,
+        opening_stock: 0,
+      });
+      if (onProductsChanged) {
+        onProductsChanged([...products.filter((p) => p.id !== created.id), created]);
+      }
+      setDiscoveringFor({ msgId, itemIdx, item });
+      applyResolvedProductToChat(created);
+      setNotice(`Saved "${created.name}" (${translateUnit(created.unit, lang)}) to your catalog for future voice orders.`);
+    } catch (err) {
+      setError(err?.message || "Could not confirm researched item.");
+    } finally {
+      setSavingRegional(false);
+    }
+  }
+
   async function openDiscovery(msgId, itemIdx, item) {
     setDiscoveringFor({ msgId, itemIdx, item });
-    setRegName(item.heard || "");
+    const prefName =
+      item.discovery_candidates?.length > 0
+        ? formatCandidateTitle(item.discovery_candidates[0], item.detected_language || lang)
+        : item.heard || "";
+    setRegName(prefName || item.heard || "");
     setRegUnit(item.unit || "kg");
     setRegCategory("regional_produce");
     setRegPrice("");
@@ -563,11 +663,13 @@ export default function SpeakPage({ products, onApplyVoiceItems, onProductsChang
           ) : discoveryRes?.candidates?.length > 0 ? (
             <div className="space-y-2">
               <p className="text-xs font-bold uppercase text-[#475569]">{t.speak.possibleMatches}</p>
-              {discoveryRes.candidates.map((cand, idx) => (
+              {discoveryRes.candidates.map((cand, idx) => {
+                const candTitle = formatCandidateTitle(cand, discoveringFor.item.detected_language || lang);
+                return (
                 <div key={idx} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#F8FAFC] p-3.5 text-xs">
                   <div className="min-w-0 flex-1">
                     <p className="font-extrabold text-[#0F172A]">
-                      {cand.name}{" "}
+                      {candTitle}{" "}
                       <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-[#B91C1C]">
                         {cand.source}
                       </span>
@@ -581,13 +683,13 @@ export default function SpeakPage({ products, onApplyVoiceItems, onProductsChang
                       onClick={() => handleConfirmExistingAlias(cand.product_id)}
                       className="rounded-full bg-[#B91C1C] px-4 py-2 text-xs font-bold text-white"
                     >
-                      {t.speak.saveAliasFor} {cand.name}
+                      {t.speak.saveAliasFor} {candTitle}
                     </button>
                   ) : (
                     <button
                       type="button"
                       onClick={() => {
-                        setRegName(discoveringFor.item.heard || cand.name);
+                        setRegName(candTitle || discoveringFor.item.heard);
                         if (cand.suggested_category) setRegCategory(cand.suggested_category);
                         if (cand.suggested_unit) setRegUnit(cand.suggested_unit);
                       }}
@@ -597,7 +699,8 @@ export default function SpeakPage({ products, onApplyVoiceItems, onProductsChang
                     </button>
                   )}
                 </div>
-              ))}
+                );
+              })}
             </div>
           ) : null}
 
@@ -705,7 +808,7 @@ export default function SpeakPage({ products, onApplyVoiceItems, onProductsChang
         <div className="mx-auto max-w-2xl pt-1">
           <p className="text-xs font-bold uppercase tracking-wider text-[#B91C1C]">{t.speak.quickTry}</p>
           <div className="mt-2.5 flex flex-wrap justify-center gap-2">
-            {QUICK_SENTENCES.map((phrase) => (
+            {(lang === "hi" ? QUICK_SENTENCES_HI : QUICK_SENTENCES_EN).map((phrase) => (
               <motion.button
                 key={phrase}
                 type="button"
@@ -778,7 +881,7 @@ export default function SpeakPage({ products, onApplyVoiceItems, onProductsChang
                       <div className="flex items-center gap-2">
                         <span className="rounded-full border border-[#E2E8F0] bg-white px-3.5 py-1 text-sm font-bold text-[#B91C1C]">
                           {item.qty !== null && item.qty !== undefined
-                            ? `${item.qty} ${item.unit || ""}`
+                            ? `${formatNum(item.qty, lang)} ${translateUnit(item.unit, lang)}`
                             : "qty?"}
                         </span>
                         {item.needs_check && item.product_id === null && (
@@ -792,6 +895,28 @@ export default function SpeakPage({ products, onApplyVoiceItems, onProductsChang
                           </button>
                         )}
                       </div>
+                      {item.needs_check && item.product_id === null && item.discovery_candidates?.length > 0 && (
+                        <div className="w-full border-t border-amber-200/70 pt-2.5 text-xs space-y-1.5">
+                          <p className="font-bold text-[#0F172A]">{t.speak.autoResearchPrompt}</p>
+                          <div className="flex flex-wrap gap-2">
+                            {item.discovery_candidates.slice(0, 3).map((cand, cIdx) => {
+                              const candLabel = formatCandidateTitle(cand, item.detected_language || lang);
+                              return (
+                                <button
+                                  key={cIdx}
+                                  type="button"
+                                  disabled={savingRegional}
+                                  onClick={() => handleQuickConfirmCandidate(cand, msg.id, idx, item)}
+                                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-[#B91C1C]/35 bg-white px-3.5 py-1 font-bold text-[#B91C1C] hover:bg-[#B91C1C] hover:text-white"
+                                >
+                                  <span>{candLabel}</span>
+                                  <span className="text-[10px] opacity-75">({cand.source})</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>
