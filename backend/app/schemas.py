@@ -88,6 +88,8 @@ class ProductDiscoverIn(BaseModel):
 class DiscoveryCandidateOut(BaseModel):
     product_id: Optional[int] = None
     name: str
+    english_name: Optional[str] = None
+    hindi_name: Optional[str] = None
     suggested_category: Optional[str] = None
     suggested_unit: Optional[str] = None
     description: str
@@ -99,6 +101,7 @@ class DiscoveryCandidateOut(BaseModel):
 
 class ProductDiscoverOut(BaseModel):
     query: str
+    detected_language: Literal["en", "hi"] = "en"
     exact_product: Optional[ProductOut] = None
     candidates: list[DiscoveryCandidateOut] = Field(default_factory=list)
     requires_user_confirmation: bool = True
@@ -183,11 +186,14 @@ class VoiceItemOut(BaseModel):
     needs_check: bool = False
     why: Optional[str] = None
     clarification_question: Optional[str] = None
+    detected_language: Literal["en", "hi"] = "en"
+    discovery_candidates: list[DiscoveryCandidateOut] = Field(default_factory=list)
 
 
 class VoiceOut(BaseModel):
     transcript: str
     mode: Literal["ai", "basic"]
+    detected_language: Literal["en", "hi"] = "en"
     items: list[VoiceItemOut]
 
 

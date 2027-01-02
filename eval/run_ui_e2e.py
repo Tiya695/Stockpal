@@ -64,7 +64,7 @@ def run():
         page.wait_for_selector("text=This product is not in your inventory yet")
         page.locator('button:has-text("Lookup / Add")').first.click()
         page.wait_for_selector("text=is not in your inventory yet")
-        page.wait_for_function("!document.body.innerText.includes('Checking catalog and trusted references...')")
+        page.wait_for_function("!document.body.innerText.includes('Searching Google')")
         page.locator('button:has-text("Confirm & Save")').first.click()
         page.wait_for_selector("text=to your catalog for future voice orders")
 
@@ -72,17 +72,27 @@ def run():
         page.get_by_role("button", name="Mahua ke 5 kilo add karo").click()
         page.wait_for_selector("text=Ready to order")
 
-        # Switch to Hindi on top navbar and verify Hindi translation & persistence across reload, then restore English
+        # Test everyday Hinglish "chai ki patti" NLP matching
+        page.get_by_role("button", name="2 packet chai ki patti bhejo").click()
+        page.wait_for_selector("text=Tea")
+
+        # Switch to Hindi on top navbar and verify Hindi translation, Hindi numerals, and persistence across reload
         page.get_by_role("button", name="हिंदी").first.click()
         page.wait_for_selector("text=बोलें — आवाज़ से सामान मंगाएं")
         page.reload(wait_until="networkidle")
         page.wait_for_selector("text=बोलें — आवाज़ से सामान मंगाएं")
+
+        # Verify Hindi numerals & translated headings on Inventory & SmartCash
+        page.get_by_role("link", name="स्टॉक").first.click()
+        page.wait_for_selector("text=आपकी दुकान का स्टॉक")
+        page.wait_for_selector("text=चावल")
+        page.get_by_role("link", name="स्मार्टकैश").first.click()
+        page.wait_for_selector("text=₹५,०००")
+
         page.get_by_role("button", name="EN").first.click()
-        page.wait_for_selector("text=Speak — Order by Voice")
+        page.wait_for_selector("text=SmartCash — Plan Within Budget")
 
         # SmartCash on fresh shop uses real verified Rice cost (₹60)
-        page.get_by_role("link", name="SmartCash").first.click()
-        page.wait_for_selector("text=SmartCash — Plan Within Budget")
         page.get_by_role("button", name="₹3,000").click()
         page.wait_for_selector("text=Recommended Purchases (1)")
 
