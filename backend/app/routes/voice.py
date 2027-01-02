@@ -11,12 +11,23 @@ from app.config import Settings, get_settings
 from app.database import get_db
 from app.deps import get_current_user
 from app.models import Product, Shop, User, VoiceNote
-from app.schemas import VoiceOut, VoiceTextIn
+from app.schemas import VoiceOut, VoiceStatusOut, VoiceTextIn
 from app.security import rate_limiter
 from app.services.product_discovery import accessible_products_filter
 from app.services.voice_parser import parse_order_basic, validate_order_items
 
 router = APIRouter(tags=["voice"])
+
+
+@router.get("/voice/status", response_model=VoiceStatusOut)
+def get_voice_status(
+    current_user: User = Depends(get_current_user),
+    settings: Settings = Depends(get_settings),
+):
+    return VoiceStatusOut(
+        speech_api_configured=bool(settings.speech_api_key or settings.llm_api_key),
+        llm_configured=bool(settings.llm_api_key),
+    )
 
 
 @router.post("/voice", response_model=VoiceOut)

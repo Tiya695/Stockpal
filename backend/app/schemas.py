@@ -191,6 +191,11 @@ class VoiceOut(BaseModel):
     items: list[VoiceItemOut]
 
 
+class VoiceStatusOut(BaseModel):
+    speech_api_configured: bool
+    llm_configured: bool
+
+
 class OrderItemIn(BaseModel):
     product_id: int
     qty: float = Field(gt=0)

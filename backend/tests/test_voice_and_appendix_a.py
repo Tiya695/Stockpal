@@ -189,6 +189,10 @@ def test_grains_pulses_greens_and_hindi_voice(client):
     token = _shop_token(client)
     headers = {"Authorization": f"Bearer {token}"}
 
+    status_res = client.get("/voice/status", headers=headers)
+    assert status_res.status_code == 200
+    assert status_res.json() == {"speech_api_configured": False, "llm_configured": False}
+
     # Millets, dals, and market greens in Hinglish
     res = client.post(
         "/voice",
