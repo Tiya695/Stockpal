@@ -10,7 +10,7 @@ import {
 import { createOrder } from "../api";
 import ConfirmDialog from "../components/ConfirmDialog";
 import ErrorBanner from "../components/ErrorBanner";
-import { useLanguage } from "../i18n";
+import { formatNum, translateProductName, translateUnit, useLanguage } from "../i18n";
 
 export default function ReviewPage({
   products,
@@ -22,7 +22,7 @@ export default function ReviewPage({
   onClearDraft,
 }) {
   const navigate = useNavigate();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [selectedProductId, setSelectedProductId] = useState(
     products[0]?.id ? String(products[0].id) : ""
   );
@@ -121,7 +121,7 @@ export default function ReviewPage({
         >
           <AlertTriangle className="h-5 w-5 shrink-0 text-[#F4B83A]" />
           <span>
-            {flaggedCount} {t.review.flagAlertPrefix}
+            {formatNum(flaggedCount, lang)} {t.review.flagAlertPrefix}
           </span>
         </div>
       )}
@@ -145,7 +145,9 @@ export default function ReviewPage({
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     {item.product_id ? (
-                      <h2 className="text-lg font-extrabold text-[#0F172A]">{item.name}</h2>
+                      <h2 className="text-lg font-extrabold text-[#0F172A]">
+                        {translateProductName(item.name, lang)}
+                      </h2>
                     ) : (
                       <div>
                         <label className="block text-sm font-bold text-[#946305]">
@@ -173,7 +175,7 @@ export default function ReviewPage({
                           <option value="">{t.review.chooseProduct}...</option>
                           {products.map((p) => (
                             <option key={p.id} value={p.id}>
-                              {p.name} ({p.unit})
+                              {translateProductName(p.name, lang, p.aliases)} ({translateUnit(p.unit, lang)})
                             </option>
                           ))}
                         </select>
@@ -229,7 +231,9 @@ export default function ReviewPage({
                         }}
                         className="min-h-[44px] w-20 rounded-xl border border-[#E2E8F0] bg-white px-2 text-center text-base font-extrabold outline-none focus:border-[#B91C1C]"
                       />
-                      <span className="text-sm font-bold text-[#475569]">{item.unit || ""}</span>
+                      <span className="text-sm font-bold text-[#475569]">
+                        {translateUnit(item.unit, lang)}
+                      </span>
                     </div>
 
                     <button
@@ -285,7 +289,7 @@ export default function ReviewPage({
             >
               {products.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.name} ({p.unit})
+                  {translateProductName(p.name, lang, p.aliases)} ({translateUnit(p.unit, lang)})
                 </option>
               ))}
             </select>

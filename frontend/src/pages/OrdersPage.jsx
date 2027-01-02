@@ -5,7 +5,7 @@ import { ClipboardList, MessageSquareWarning, RefreshCw } from "lucide-react";
 import { getOrders } from "../api";
 import ErrorBanner from "../components/ErrorBanner";
 import { ScrollItem } from "../components/MotionPrimitives";
-import { useLanguage } from "../i18n";
+import { formatNum, translateProductName, translateUnit, useLanguage } from "../i18n";
 
 const STATUS_STYLE = {
   pending: "bg-amber-50 text-amber-800 border-amber-200",
@@ -68,14 +68,14 @@ export default function OrdersPage() {
       {orders.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {[
-            { id: "all", label: `${t.orders.all} (${orders.length})` },
+            { id: "all", label: `${t.orders.all} (${formatNum(orders.length, lang)})` },
             {
               id: "pending",
-              label: `${t.orders.pending} (${orders.filter((o) => o.status !== "delivered").length})`,
+              label: `${t.orders.pending} (${formatNum(orders.filter((o) => o.status !== "delivered").length, lang)})`,
             },
             {
               id: "delivered",
-              label: `${t.orders.delivered} (${orders.filter((o) => o.status === "delivered").length})`,
+              label: `${t.orders.delivered} (${formatNum(orders.filter((o) => o.status === "delivered").length, lang)})`,
             },
           ].map((tab) => {
             const active = filter === tab.id;
@@ -138,7 +138,7 @@ export default function OrdersPage() {
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <h2 className="text-lg font-bold text-[#0F172A]">
-                        {t.orders.orderPrefix}{order.id}
+                        {t.orders.orderPrefix}{formatNum(order.id, lang, { useGrouping: false })}
                       </h2>
                       <p className="text-sm text-[#64748B]">
                         {new Date(order.created_at).toLocaleString(lang === "hi" ? "hi-IN" : "en-IN")}
@@ -155,7 +155,12 @@ export default function OrdersPage() {
 
                   {/* Simple product summary */}
                   <p className="text-base font-semibold text-[#0F172A]">
-                    {order.items.map((item) => `${item.name} (${item.qty} ${item.unit})`).join(", ")}
+                    {order.items
+                      .map(
+                        (item) =>
+                          `${translateProductName(item.name, lang)} (${formatNum(item.qty, lang)} ${translateUnit(item.unit, lang)})`
+                      )
+                      .join(", ")}
                   </p>
 
                   {/* Simple 3-step visual tracking */}

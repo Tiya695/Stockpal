@@ -37,7 +37,14 @@ import ProductVisual, {
   inferProductCategory,
 } from "../components/ProductVisual";
 import StatusBadge from "../components/StatusBadge";
-import { useLanguage } from "../i18n";
+import {
+  formatCurrency,
+  formatNum,
+  translateCategory,
+  translateProductName,
+  translateUnit,
+  useLanguage,
+} from "../i18n";
 
 const EASE = [0.22, 1, 0.36, 1];
 
@@ -334,10 +341,10 @@ export default function HomePage({
                     {" · "}
                     {summary?.estimated_inventory_value !== null &&
                     summary?.estimated_inventory_value !== undefined
-                      ? `₹${Math.round(summary.estimated_inventory_value).toLocaleString("en-IN")}`
+                      ? formatCurrency(Math.round(summary.estimated_inventory_value), lang)
                       : t.dashboard.notPriced}
                     {" · "}
-                    {summary?.pending_orders_count ?? 0} {t.dashboard.pendingOrders}
+                    {formatNum(summary?.pending_orders_count ?? 0, lang)} {t.dashboard.pendingOrders}
                   </p>
                 </div>
               )}
@@ -906,17 +913,19 @@ export default function HomePage({
                             <ProductVisual name={item.name} category={item.category} size="sm" />
                             <div className="min-w-0">
                               <div className="flex flex-wrap items-center gap-2">
-                                <p className="text-sm font-bold text-[#0F172A]">{item.name}</p>
+                                <p className="text-sm font-bold text-[#0F172A]">
+                                  {translateProductName(item.name, lang)}
+                                </p>
                                 <StatusBadge status={item.status} />
                               </div>
                               <p className="mt-0.5 text-xs text-[#475569]">
                                 {t.dashboard.onlyLeft}{" "}
                                 <strong className="text-[#0F172A]">
-                                  {item.current_stock} {item.unit}
+                                  {formatNum(item.current_stock, lang)} {translateUnit(item.unit, lang)}
                                 </strong>{" "}
                                 {t.dashboard.leftInStock}
                                 {item.days_until_stockout !== null
-                                  ? ` (~${item.days_until_stockout} ${t.dashboard.daysLeft})`
+                                  ? ` (~${formatNum(item.days_until_stockout, lang)} ${t.dashboard.daysLeft})`
                                   : ""}
                               </p>
                             </div>
@@ -947,7 +956,7 @@ export default function HomePage({
                               <span>
                                 {entry
                                   ? t.dashboard.inOrder
-                                  : `${t.dashboard.addToOrder} ${item.recommended_qty} ${item.unit}`}
+                                  : `${t.dashboard.addToOrder} ${formatNum(item.recommended_qty, lang)} ${translateUnit(item.unit, lang)}`}
                               </span>
                             </button>
                           )}
@@ -966,7 +975,7 @@ export default function HomePage({
               <div className="flex flex-col items-center gap-4 text-center">
                 <h2 className="text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl">
                   {t.dashboard.shopListTitle}{" "}
-                  <span className="font-normal text-[#64748B]">({filteredItems.length})</span>
+                  <span className="font-normal text-[#64748B]">({formatNum(filteredItems.length, lang)})</span>
                 </h2>
 
                 <div className="relative w-full max-w-sm">
@@ -985,10 +994,10 @@ export default function HomePage({
               <div className="mt-5 flex flex-wrap items-center justify-center gap-3 border-b border-[#E2E8F0] pb-3.5">
                 <div className="flex flex-wrap items-center justify-center gap-1.5">
                   {[
-                    { id: "all", label: `${t.dashboard.filterAll} (${items.length})` },
-                    { id: "critical", label: `${t.status.critical} (${summary?.critical_count ?? 0})` },
-                    { id: "low_stock", label: `${t.status.low_stock} (${summary?.low_stock_count ?? 0})` },
-                    { id: "healthy", label: `${t.status.healthy} (${summary?.healthy_count ?? 0})` },
+                    { id: "all", label: `${t.dashboard.filterAll} (${formatNum(items.length, lang)})` },
+                    { id: "critical", label: `${t.status.critical} (${formatNum(summary?.critical_count ?? 0, lang)})` },
+                    { id: "low_stock", label: `${t.status.low_stock} (${formatNum(summary?.low_stock_count ?? 0, lang)})` },
+                    { id: "healthy", label: `${t.status.healthy} (${formatNum(summary?.healthy_count ?? 0, lang)})` },
                   ].map((tab) => {
                     const active = statusFilter === tab.id;
                     return (
@@ -1039,7 +1048,7 @@ export default function HomePage({
                             : "border border-[#E2E8F0] bg-white text-[#475569] hover:border-[#B91C1C]/50"
                         }`}
                       >
-                        {cat.replace("_", " ")}
+                        {translateCategory(cat, lang)}
                       </button>
                     ))}
                   </div>
@@ -1066,14 +1075,16 @@ export default function HomePage({
                           <div className="flex min-w-0 items-center gap-3.5">
                             <ProductVisual name={item.name} category={item.category} size="sm" />
                             <div className="min-w-0">
-                              <p className="truncate text-base font-bold text-[#0F172A]">{item.name}</p>
+                              <p className="truncate text-base font-bold text-[#0F172A]">
+                                {translateProductName(item.name, lang)}
+                              </p>
                               <p className="text-sm text-[#64748B]">
                                 {t.dashboard.available}:{" "}
                                 <strong className="text-[#0F172A]">
-                                  {item.current_stock} {item.unit}
+                                  {formatNum(item.current_stock, lang)} {translateUnit(item.unit, lang)}
                                 </strong>
                                 {item.cost_price !== null
-                                  ? ` · ₹${item.cost_price}/${item.unit}`
+                                  ? ` · ${formatCurrency(item.cost_price, lang)}/${translateUnit(item.unit, lang)}`
                                   : ` · ${t.common.unitCostMissing}`}
                               </p>
                             </div>
@@ -1096,7 +1107,7 @@ export default function HomePage({
                                   <Minus className="h-3.5 w-3.5" />
                                 </button>
                                 <span className="px-1.5 text-xs font-bold">
-                                  {entry.qty} {entry.unit || item.unit}
+                                  {formatNum(entry.qty, lang)} {translateUnit(entry.unit || item.unit, lang)}
                                 </span>
                                 <button
                                   type="button"
@@ -1123,7 +1134,7 @@ export default function HomePage({
                                 <Plus className="h-3.5 w-3.5" />
                                 <span>
                                   {item.recommended_qty > 0
-                                    ? `${item.recommended_qty} ${item.unit}`
+                                    ? `${formatNum(item.recommended_qty, lang)} ${translateUnit(item.unit, lang)}`
                                     : t.dashboard.addToOrder}
                                 </span>
                               </button>
@@ -1166,14 +1177,19 @@ export default function HomePage({
                         <div className="flex items-center justify-between">
                           <span className="text-sm font-bold text-[#0F172A]">
                             {t.orders.orderPrefix}
-                            {o.id}
+                            {formatNum(o.id, lang, { useGrouping: false })}
                           </span>
                           <span className="rounded-full bg-[#FEE2E2] px-2.5 py-0.5 text-[11px] font-bold text-[#B91C1C]">
                             {t.orders.statusLabels?.[o.status] || o.status}
                           </span>
                         </div>
                         <p className="line-clamp-2 text-xs text-[#475569]">
-                          {o.items.map((it) => `${it.name} (${it.qty} ${it.unit})`).join(", ")}
+                          {o.items
+                            .map(
+                              (it) =>
+                                `${translateProductName(it.name, lang)} (${formatNum(it.qty, lang)} ${translateUnit(it.unit, lang)})`
+                            )
+                            .join(", ")}
                         </p>
                         <p className="text-[11px] text-[#94A3B8]">
                           {new Date(o.created_at).toLocaleDateString(

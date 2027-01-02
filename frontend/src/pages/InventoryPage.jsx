@@ -27,13 +27,21 @@ import ErrorBanner from "../components/ErrorBanner";
 import { FadeUp, ScrollItem } from "../components/MotionPrimitives";
 import ProductVisual from "../components/ProductVisual";
 import StatusBadge from "../components/StatusBadge";
-import { useLanguage } from "../i18n";
+import {
+  formatCurrency,
+  formatNum,
+  fromHindiDigits,
+  toHindiDigits,
+  translateProductName,
+  translateUnit,
+  useLanguage,
+} from "../i18n";
 
 const CATEGORIES = ["grain", "pulse", "green", "staple", "regional_produce", "spice", "dairy", "other"];
 const UNITS = ["kg", "l", "packet", "bundle", "pcs", "bag", "dozen", "box"];
 
 export default function InventoryPage({ onProductsChanged }) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [searchParams] = useSearchParams();
   const [inventory, setInventory] = useState(null);
   const [healthMap, setHealthMap] = useState({});
@@ -162,7 +170,7 @@ export default function InventoryPage({ onProductsChanged }) {
   }
 
   async function handleQuickTx(productId, txType) {
-    const qty = Number(txQtyMap[productId] || 1);
+    const qty = Number(fromHindiDigits(txQtyMap[productId] || "1"));
     if (!qty || qty <= 0) return;
     setTxBusyId(productId);
     setError("");
@@ -634,8 +642,8 @@ export default function InventoryPage({ onProductsChanged }) {
         <FadeUp>
           <div className="flex flex-col items-center gap-3 text-center">
             <h2 className="text-xl font-bold text-[#0F172A] sm:text-2xl">
-              Your Shop Inventory{" "}
-              <span className="font-normal text-[#64748B]">({allItems.length})</span>
+              {t.inventory.shopInventoryTitle}{" "}
+              <span className="font-normal text-[#64748B]">({formatNum(allItems.length, lang)})</span>
             </h2>
 
             <div className="relative w-full max-w-sm">
@@ -666,6 +674,9 @@ export default function InventoryPage({ onProductsChanged }) {
             <div className="stockpal-surface divide-y divide-[#F1F5F9] overflow-hidden rounded-3xl">
               {filteredItems.map((item) => {
                 const st = resolveItemStatus(item);
+                const dispName = translateProductName(item.name, lang, item.aliases);
+                const dispUnit = translateUnit(item.unit, lang);
+                const rawTx = txQtyMap[item.product_id] ?? "1";
                 return (
                   <ScrollItem key={item.product_id}>
                     <div className="flex flex-col gap-3 px-4 py-4 transition hover:bg-[#F8FAFC] md:flex-row md:items-center md:justify-between sm:px-5">
@@ -673,17 +684,17 @@ export default function InventoryPage({ onProductsChanged }) {
                         <ProductVisual name={item.name} category={item.category} size="sm" />
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="text-base font-bold text-[#0F172A]">{item.name}</h3>
+                            <h3 className="text-base font-bold text-[#0F172A]">{dispName}</h3>
                             <StatusBadge status={st} />
                           </div>
                           <p className="mt-1 text-sm text-[#64748B]">
                             {t.inventory.stockLabel}:{" "}
                             <strong className="text-[#0F172A]">
-                              {item.current_stock} {item.unit}
+                              {formatNum(item.current_stock, lang)} {dispUnit}
                             </strong>
                             {item.cost_price !== null ? (
                               <span className="ml-2 font-semibold text-[#B91C1C]">
-                                · ₹{item.cost_price}/{item.unit}
+                                · {formatCurrency(item.cost_price, lang)}/{dispUnit}
                               </span>
                             ) : (
                               <span className="ml-2 inline-flex items-center gap-1 text-xs font-bold text-amber-700">
@@ -696,14 +707,14 @@ export default function InventoryPage({ onProductsChanged }) {
 
                       <div className="flex flex-wrap items-center gap-2 pl-13 md:pl-0">
                         <input
-                          type="number"
-                          min="0.5"
-                          step="any"
+                          type="text"
+                          inputMode="decimal"
                           aria-label={`Transaction qty for ${item.name}`}
-                          value={txQtyMap[item.product_id] ?? "1"}
-                          onChange={(e) =>
-                            setTxQtyMap((p) => ({ ...p, [item.product_id]: e.target.value }))
-                          }
+                          value={lang === "hi" ? toHindiDigits(rawTx) : rawTx}
+                          onChange={(e) => {
+                            const cleaned = fromHindiDigits(e.target.value).replace(/[^\d.]/g, "");
+                            setTxQtyMap((p) => ({ ...p, [item.product_id]: cleaned }));
+                          }}
                           className="min-h-[38px] w-16 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-2 text-center text-sm font-bold outline-none focus:border-[#B91C1C]"
                         />
                         <button
