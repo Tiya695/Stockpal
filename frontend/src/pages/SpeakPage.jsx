@@ -14,6 +14,7 @@ import {
   addProductAlias,
   createProduct,
   discoverProduct,
+  getVoiceStatus,
   sendVoice,
 } from "../api";
 import EmoteBuddy from "../components/EmoteBuddy";
@@ -54,7 +55,7 @@ function getSupportedMimeType() {
 
 export default function SpeakPage({ products, onApplyVoiceItems, onProductsChanged }) {
   const navigate = useNavigate();
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [messages, setMessages] = useState([
     {
       id: "welcome",
@@ -68,6 +69,7 @@ export default function SpeakPage({ products, onApplyVoiceItems, onProductsChang
   const [seconds, setSeconds] = useState(0);
   const [livePreview, setLivePreview] = useState("");
   const [micDenied, setMicDenied] = useState(false);
+  const [speechConfigured, setSpeechConfigured] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -88,12 +90,17 @@ export default function SpeakPage({ products, onApplyVoiceItems, onProductsChang
   const timerRef = useRef(null);
   const streamRef = useRef(null);
   const speechRecRef = useRef(null);
+  const speechErrorRef = useRef("");
+  const speechModeRef = useRef("browser");
   const liveTranscriptRef = useRef("");
   const pressStartedAtRef = useRef(0);
   const chatEndRef = useRef(null);
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    getVoiceStatus()
+      .then((res) => setSpeechConfigured(Boolean(res?.speech_api_configured)))
+      .catch(() => setSpeechConfigured(false));
   }, []);
 
   useEffect(() => {
@@ -255,7 +262,7 @@ export default function SpeakPage({ products, onApplyVoiceItems, onProductsChang
     if (!SpeechRec) return;
     try {
       const rec = new SpeechRec();
-      rec.lang = "hi-IN";
+      rec.lang = lang === "hi" ? "hi-IN" : "en-IN";
       rec.interimResults = true;
       rec.continuous = true;
       liveTranscriptRef.current = "";
@@ -276,12 +283,110 @@ export default function SpeakPage({ products, onApplyVoiceItems, onProductsChang
     }
   }
 
+  function startStandaloneBrowserSpeech() {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      setError(
+        lang === "hi"
+          ? "इस ब्राउज़र में सीधी आवाज़ पहचान उपलब्ध नहीं है। कृपया नीचे अपना ऑर्डर लिखें या क्विक वाक्यांश चुनें।"
+          : "Live browser speech recognition isn't supported in this browser. Type your order below or tap a quick phrase."
+      );
+      return;
+    }
+
+    try {
+      const rec = new SpeechRec();
+      rec.lang = lang === "hi" ? "hi-IN" : "en-IN";
+      rec.interimResults = true;
+      rec.continuous = true;
+      liveTranscriptRef.current = "";
+      speechErrorRef.current = "";
+      speechModeRef.current = "browser";
+
+      rec.onresult = (event) => {
+        let txt = "";
+        for (let i = 0; i < event.results.length; i++) {
+          txt += event.results[i][0].transcript + " ";
+        }
+        const cleaned = txt.trim();
+        liveTranscriptRef.current = cleaned;
+        setLivePreview(cleaned);
+      };
+
+      rec.onerror = (ev) => {
+        const code = ev?.error || "";
+        if (code === "not-allowed" || code === "service-not-allowed") {
+          speechErrorRef.current = code;
+          setMicDenied(true);
+          setError(t.speak.micBlocked);
+        } else if (code === "network") {
+          speechErrorRef.current = code;
+          setError(
+            lang === "hi"
+              ? "ब्राउज़र स्पीच सेवा से कनेक्ट नहीं हो सका। कृपया नीचे लिखकर ऑर्डर भेजें।"
+              : "Browser speech service could not connect right now. Please type your order below or tap a quick phrase."
+          );
+        } else if (code === "audio-capture") {
+          speechErrorRef.current = code;
+          setError(
+            lang === "hi"
+              ? "माइक्रोफ़ोन नहीं मिला। कृपया माइक जांचें या नीचे लिखें।"
+              : "No working microphone detected. Check your mic or type your order below."
+          );
+        }
+      };
+
+      rec.onend = async () => {
+        clearInterval(timerRef.current);
+        setRecording(false);
+        const captured = liveTranscriptRef.current.trim();
+        if (captured) {
+          await handleVoiceResult({ text: captured });
+        } else if (!speechErrorRef.current) {
+          setNotice(
+            lang === "hi"
+              ? "कोई आवाज़ नहीं सुनाई दी — दुबारा टैप करके बोलें या नीचे लिखें।"
+              : "Didn't catch any speech — tap again, speak near your mic, or type below."
+          );
+        }
+      };
+
+      speechRecRef.current = rec;
+      rec.start();
+      pressStartedAtRef.current = Date.now();
+      setRecording(true);
+      setSeconds(0);
+
+      timerRef.current = setInterval(() => {
+        setSeconds((s) => {
+          if (s + 1 >= 30) {
+            stopRecording();
+            return 30;
+          }
+          return s + 1;
+        });
+      }, 1000);
+    } catch {
+      setMicDenied(true);
+      setError(t.speak.micBlocked);
+    }
+  }
+
   async function startRecording() {
     setError("");
+    setNotice("");
     setMicDenied(false);
     setLivePreview("");
     liveTranscriptRef.current = "";
 
+    // When no cloud speech key is configured on the server, use standalone browser
+    // SpeechRecognition cleanly without locking the mic inside MediaRecorder.
+    if (!speechConfigured) {
+      startStandaloneBrowserSpeech();
+      return;
+    }
+
+    speechModeRef.current = "cloud";
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
       setMicDenied(true);
       setError(t.speak.micBlocked);
@@ -332,6 +437,7 @@ export default function SpeakPage({ products, onApplyVoiceItems, onProductsChang
             return;
           } catch (uploadErr) {
             setLoading(false);
+            await new Promise((r) => setTimeout(r, 250));
             const fallbackText = liveTranscriptRef.current.trim();
             if (fallbackText) {
               await handleVoiceResult({ text: fallbackText });
@@ -366,6 +472,14 @@ export default function SpeakPage({ products, onApplyVoiceItems, onProductsChang
 
   function stopRecording() {
     clearInterval(timerRef.current);
+    if (speechModeRef.current === "browser") {
+      try {
+        speechRecRef.current?.stop();
+      } catch {
+        setRecording(false);
+      }
+      return;
+    }
     if (recorderRef.current && recorderRef.current.state === "recording") {
       recorderRef.current.stop();
     } else {

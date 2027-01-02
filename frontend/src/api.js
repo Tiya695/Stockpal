@@ -180,6 +180,10 @@ export async function sendVoice({ file, text }) {
   return request("/voice", { method: "POST", json: { text } });
 }
 
+export async function getVoiceStatus() {
+  return request("/voice/status");
+}
+
 export async function createOrder({ request_id, items }) {
   return request("/orders", {
     method: "POST",
