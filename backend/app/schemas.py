@@ -53,6 +53,7 @@ class MeOut(BaseModel):
 class ProductOut(BaseModel):
     id: int
     name: str
+    name_hi: Optional[str] = None
     unit: str
     aliases: list[str]
     category: str = "staple"
@@ -131,6 +132,7 @@ class InventoryTxIn(BaseModel):
 class InventoryItemOut(BaseModel):
     product_id: int
     name: str
+    name_hi: Optional[str] = None
     unit: str
     category: str
     aliases: list[str]
@@ -151,6 +153,7 @@ class InventoryTxOut(BaseModel):
     id: int
     product_id: int
     product_name: str
+    name_hi: Optional[str] = None
     unit: str
     tx_type: str
     qty: float
@@ -168,6 +171,7 @@ class InventoryResponseOut(BaseModel):
 class SuggestionOut(BaseModel):
     product_id: int
     name: str
+    name_hi: Optional[str] = None
     qty: int
     unit: str
     reason: str
@@ -219,6 +223,7 @@ class OrderCreateOut(BaseModel):
 class OrderLineOut(BaseModel):
     product_id: int
     name: str
+    name_hi: Optional[str] = None
     qty: float
     unit: str
 
@@ -274,6 +279,7 @@ class HistoryPointOut(BaseModel):
 class ProductForecastOut(BaseModel):
     product_id: int
     product_name: str
+    name_hi: Optional[str] = None
     unit: str
     data_points: int
     data_source: Literal["recorded_sales", "purchase_inferred", "none"] = "none"
@@ -295,6 +301,7 @@ class ProductForecastOut(BaseModel):
 class StockHealthItemOut(BaseModel):
     product_id: int
     name: str
+    name_hi: Optional[str] = None
     unit: str
     category: str
     cost_price: Optional[float] = None
@@ -355,6 +362,7 @@ class SmartCashOptimiseIn(BaseModel):
 class SmartCashItemOut(BaseModel):
     product_id: int
     name: str
+    name_hi: Optional[str] = None
     unit: str
     qty: float
     recommended_qty: float
@@ -372,6 +380,7 @@ class SmartCashItemOut(BaseModel):
 class SmartCashExcludedOut(BaseModel):
     product_id: int
     name: str
+    name_hi: Optional[str] = None
     unit: str
     needed_qty: float
     min_cost_required: Optional[float] = None
@@ -404,6 +413,7 @@ class InsightExplainIn(BaseModel):
 class ProductInsightOut(BaseModel):
     product_id: int
     product_name: str
+    name_hi: Optional[str] = None
     unit: str
     why_recommended: str
     historical_basis: str
@@ -426,6 +436,7 @@ class InsightExplainOut(BaseModel):
 class AnomalyAlertOut(BaseModel):
     product_id: int
     product_name: str
+    name_hi: Optional[str] = None
     unit: str
     anomaly_type: Literal[
         "demand_spike",
@@ -455,6 +466,7 @@ class CollectiveShopShareOut(BaseModel):
 class CollectiveDemandItemOut(BaseModel):
     product_id: int
     product_name: str
+    name_hi: Optional[str] = None
     unit: str
     category: str
     participating_shops_count: int
@@ -488,6 +500,7 @@ class WhatIfSimulationIn(BaseModel):
 class SimulatedProductOut(BaseModel):
     product_id: int
     name: str
+    name_hi: Optional[str] = None
     unit: str
     baseline_stock: float
     simulated_stock: float

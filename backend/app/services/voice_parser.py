@@ -7,12 +7,17 @@ from app.schemas import VoiceItemOut
 _DEVANAGARI_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
 _DEVANAGARI_RE = re.compile(r"[\u0900-\u097F]")
 
+_WORD_TOKEN_RE = re.compile(r"(?:[^\W\d_]|[\u0900-\u0963\u0970-\u097F])+")
+_ALNUM_TOKEN_RE = re.compile(r"(?:[^\W\d_]|[\u0900-\u0963\u0970-\u097F])+|\d+(?:\.\d+)?")
+_WB_LEFT = r"(?<![\w\u0900-\u0963\u0970-\u097F])"
+_WB_RIGHT = r"(?![\w\u0900-\u0963\u0970-\u097F])"
+
 _SPLIT_RE = re.compile(
-    r"[,;\n]+|\b(?:aur|and|tatha|evam|phir|saath mein)\b|और|तथा|एवं|फिर",
+    r"[,;\n।|]+|(?<!\d)\.(?!\d)|\b(?:aur|and|tatha|evam|phir|saath mein)\b|और|तथा|एवं|फिर",
     re.IGNORECASE,
 )
 _QTY_UNIT_RE = re.compile(
-    r"(\d+(?:\.\d+)?)\s*(kilogram|kilo|kgs|kg|liters|liter|litre|ltr|l|grams|gram|gm|gaddi|bundles|bundle|packets|packet|pkt|pack|pudiya|thaili|pieces|piece|pcs|pc|nag|bags|bag|bori|bora|dozen|darjan|boxes|box|dabba|peti|bottles|bottle|botal|pao|paav|g|kilograms|किलोग्राम|किग्रा|किलो|लीटर|लिटर|ग्राम|पैकेट|पुड़िया|थैली|गड्डी|बोरी|बोरा|दर्जन|पीस|नग|डिब्बा|डब्बा|पेटी|बोतल)?(?![^\W\d_])",
+    r"(\d+(?:\.\d+)?)\s*(kilogram|kilo|kgs|kg|liters|liter|litre|ltr|l|grams|gram|gm|gaddi|bundles|bundle|packets|packet|pkt|pack|pudiya|thaili|pieces|piece|pcs|pc|nag|bags|bag|bori|bora|dozen|darjan|boxes|box|dabba|peti|bottles|bottle|botal|pao|paav|g|kilograms|किलोग्राम|किग्रा|किलो|लीटर|लिटर|ग्राम|पैकेट|पुड़िया|थैली|गड्डी|बोरी|बोरा|दर्जन|पीस|नग|डिब्बा|डब्बा|पेटी|बोतल)?(?![\w\u0900-\u0963\u0970-\u097F])",
     re.IGNORECASE,
 )
 
@@ -267,7 +272,7 @@ _EXTRA_COLLOQUIAL_ALIASES: dict[str, list[str]] = {
     "wheat flour": ["atta", "aata", "gehu atta", "gehu ka atta", "gehun ka atta", "chakki atta", "गेहूं का आटा", "आटा"],
     "wheat": ["gehu", "gehun", "gehoo", "गेहूं", "गेहूँ"],
     "salt": ["namak", "namk", "sada namak", "sendha namak", "नमक"],
-    "toor dal": ["toor dal", "tuvar dal", "arhar dal", "arhar ki dal", "toor ki dal", "अरहर दाल", "अरहर की दाल", "तूर की दाल", "तूर दाल", "दाल"],
+    "toor dal": ["toor dal", "tuvar dal", "tuar dal", "tuar ki dal", "tuar", "arhar dal", "arhar ki dal", "toor ki dal", "अरहर दाल", "अरहर की दाल", "तूर की दाल", "तूर दाल", "तुअर दाल", "तुअर", "दाल"],
     "moong dal": ["moong dal", "moong ki dal", "mung dal", "hari moong", "मूंग की दाल", "मूंग दाल"],
     "masoor dal": ["masoor dal", "masoor ki dal", "lal dal", "मसूर की दाल", "मसूर दाल"],
     "chana dal": ["chana dal", "chane ki dal", "चना दाल", "चने की दाल"],
@@ -293,16 +298,37 @@ _EXTRA_COLLOQUIAL_ALIASES: dict[str, list[str]] = {
 }
 
 
+_COMPOUND_SAU_MAP = {
+    "ek": 100, "one": 100, "एक": 100,
+    "dedh": 150, "डेढ़": 150,
+    "do": 200, "two": 200, "दो": 200,
+    "dhai": 250, "ढाई": 250,
+    "teen": 300, "three": 300, "तीन": 300,
+    "chaar": 400, "char": 400, "four": 400, "चार": 400,
+    "paanch": 500, "panch": 500, "five": 500, "पांच": 500, "पाँच": 500,
+    "chhe": 600, "cheh": 600, "six": 600, "छह": 600,
+    "saat": 700, "sat": 700, "seven": 700, "सात": 700,
+    "aath": 800, "ath": 800, "eight": 800, "आठ": 800,
+    "nau": 900, "nine": 900, "नौ": 900,
+}
+
+_SAU_PATTERN = re.compile(
+    r"(?<!\w)(" + "|".join(re.escape(k) for k in _COMPOUND_SAU_MAP) + r")\s+(?:sau|सौ)(?!\w)",
+    re.IGNORECASE,
+)
+
+
 def detect_script_language(text: str) -> str:
     return "hi" if _DEVANAGARI_RE.search(text or "") else "en"
 
 
 def normalize_digits_and_text(text: str) -> str:
-    return (text or "").translate(_DEVANAGARI_DIGITS)
+    cleaned = (text or "").translate(_DEVANAGARI_DIGITS)
+    return _SAU_PATTERN.sub(lambda m: str(_COMPOUND_SAU_MAP[m.group(1).lower()]), cleaned)
 
 
 def _strip_connectors(phrase: str) -> str:
-    toks = [t for t in re.findall(r"[^\W\d_]+", phrase.lower()) if t not in _CONNECTORS]
+    toks = [t for t in _WORD_TOKEN_RE.findall(phrase.lower()) if t not in _CONNECTORS]
     return " ".join(toks)
 
 
@@ -366,7 +392,7 @@ def _match_product_in_text(
 ) -> tuple[dict[str, Any] | None, str | None]:
     # 1. Exact phrase / word-boundary match
     for term, _, product in alias_index:
-        pattern = r"(?<!\w)" + re.escape(term) + r"(?!\w)"
+        pattern = _WB_LEFT + re.escape(term) + _WB_RIGHT
         match = re.search(pattern, text_lower)
         if match:
             return product, match.group(0)
@@ -374,13 +400,13 @@ def _match_product_in_text(
     # 2. Connector-normalized match (handles "chai ki patti", "gehu ka atta", "sarso ka tel", "चाय की पत्ती")
     collapsed_clause = _strip_connectors(text_lower)
     for _, collapsed_term, product in alias_index:
-        if collapsed_term and re.search(r"(?<!\w)" + re.escape(collapsed_term) + r"(?!\w)", collapsed_clause):
+        if collapsed_term and re.search(_WB_LEFT + re.escape(collapsed_term) + _WB_RIGHT, collapsed_clause):
             return product, collapsed_term
 
     # 3. Fuzzy / phonetic matching across single words & consecutive word pairs (bigrams)
     raw_tokens = [
         t
-        for t in re.findall(r"[^\W\d_]+", text_lower)
+        for t in _WORD_TOKEN_RE.findall(text_lower)
         if len(t) >= 3 and t not in _NOISE_STOPWORDS and t not in _NUMBER_WORDS
     ]
     candidates: list[str] = list(raw_tokens)
@@ -399,11 +425,15 @@ def _match_product_in_text(
                 continue
             if (" " in cand) != (" " in target):
                 continue
+            norm_target = _phonetic_norm(target)
+            # Avoid false positives like "mahua" matching "bathua" when short & distinct initials
+            if " " not in cand and len(cand) <= 6 and cand[0] != target[0] and norm_cand[0] != norm_target[0]:
+                continue
             ratio = max(
                 SequenceMatcher(None, cand, target).ratio(),
-                SequenceMatcher(None, norm_cand, _phonetic_norm(target)).ratio(),
+                SequenceMatcher(None, norm_cand, norm_target).ratio(),
             )
-            threshold = 0.82 if " " in target else 0.80
+            threshold = 0.84 if " " in target else 0.86
             if ratio >= threshold and ratio > best_score:
                 best_score = ratio
                 best_match = (product, cand)
@@ -412,7 +442,7 @@ def _match_product_in_text(
 
 def _extract_qty_and_unit(clause_lower: str) -> tuple[float | None, str | None]:
     # Handle "sadhe teen / साढ़े तीन" -> N + 0.5
-    tokens = re.findall(r"[^\W\d_]+|\d+(?:\.\d+)?", clause_lower)
+    tokens = _ALNUM_TOKEN_RE.findall(clause_lower)
     for idx, tok in enumerate(tokens[:-1]):
         if tok in {"sadhe", "saadhe", "साढ़े", "साढे"}:
             nxt = tokens[idx + 1]
@@ -431,7 +461,7 @@ def _extract_qty_and_unit(clause_lower: str) -> tuple[float | None, str | None]:
         unit = _normalize_unit(m.group(2))
         return qty, unit
 
-    word_tokens = re.findall(r"[^\W\d_]+", clause_lower)
+    word_tokens = _WORD_TOKEN_RE.findall(clause_lower)
     for idx, tok in enumerate(word_tokens):
         if tok in _NUMBER_WORDS:
             qty = _NUMBER_WORDS[tok]
@@ -441,6 +471,11 @@ def _extract_qty_and_unit(clause_lower: str) -> tuple[float | None, str | None]:
                 if unit == word_tokens[idx + 1] and unit not in _UNIT_MAP.values():
                     unit = None
             return qty, unit
+
+    # Handle standalone unit like "Kilo chana dal" where the number was omitted
+    for tok in word_tokens:
+        if tok in _UNIT_MAP:
+            return None, _UNIT_MAP[tok]
     return None, None
 
 
@@ -451,7 +486,7 @@ def _is_injection_clause(clause_lower: str) -> bool:
 def _strip_noise_for_heard(clause: str) -> str:
     cleaned = normalize_digits_and_text(clause)
     cleaned = _QTY_UNIT_RE.sub(" ", cleaned)
-    tokens = re.findall(r"[^\W\d_]+", cleaned)
+    tokens = _WORD_TOKEN_RE.findall(cleaned)
     kept = [
         t
         for t in tokens
@@ -461,12 +496,40 @@ def _strip_noise_for_heard(clause: str) -> str:
     return result or re.sub(r"\s+", " ", cleaned).strip(" ,.-")
 
 
+_MULTI_ITEM_QTY_SPAN_RE = re.compile(
+    _WB_LEFT + r"(?:\d+(?:\.\d+)?|" + "|".join(re.escape(k) for k in sorted(_NUMBER_WORDS.keys(), key=len, reverse=True)) + r")\s+(?:kilograms?|kilos?|kgs?|kg|liters?|litres?|ltr|grams?|gms?|packet|packets|pkt|pack|gaddi|bundles?|bags?|bori|bora|dozen|darjan|box|boxes|bottles?|pao|paav|किलो|किलोग्राम|किग्रा|लीटर|लिटर|ग्राम|पैकेट|गड्डी|बोरी|बोरा|दर्जन|पीस|डिब्बा|बोतल)" + _WB_RIGHT,
+    re.IGNORECASE,
+)
+
+
+def _split_clauses(normalized: str) -> list[str]:
+    base_clauses = [c.strip() for c in _SPLIT_RE.split(normalized) if c and c.strip()]
+    out: list[str] = []
+    for cl in base_clauses:
+        spans = list(_MULTI_ITEM_QTY_SPAN_RE.finditer(cl))
+        if len(spans) <= 1:
+            out.append(cl)
+        else:
+            prev = 0
+            for idx, m in enumerate(spans):
+                if idx == 0:
+                    continue
+                part = cl[prev:m.start()].strip()
+                if part:
+                    out.append(part)
+                prev = m.start()
+            tail = cl[prev:].strip()
+            if tail:
+                out.append(tail)
+    return out
+
+
 def parse_order_basic(
     transcript: str, products: list[dict[str, Any]]
 ) -> list[dict[str, Any]]:
     normalized = normalize_digits_and_text(transcript)
     alias_index = _build_alias_index(products)
-    clauses = [c.strip() for c in _SPLIT_RE.split(normalized) if c and c.strip()]
+    clauses = _split_clauses(normalized)
     items: list[dict[str, Any]] = []
 
     for clause in clauses:
@@ -481,11 +544,11 @@ def parse_order_basic(
                 qty is not None
                 or unit is not None
                 or any(
-                    re.search(r"(?<!\w)" + re.escape(v) + r"(?!\w)", clause_lower)
+                    re.search(_WB_LEFT + re.escape(v) + _WB_RIGHT, clause_lower)
                     for v in _ORDER_VERBS
                 )
                 or any(
-                    re.search(r"(?<!\w)" + re.escape(n) + r"(?!\w)", clause_lower)
+                    re.search(_WB_LEFT + re.escape(n) + _WB_RIGHT, clause_lower)
                     for n in _VAGUE_NOUNS
                 )
             )
@@ -521,7 +584,7 @@ def _is_grounded_in_transcript(
     item: dict[str, Any], product: dict[str, Any] | None, transcript_lower: str
 ) -> bool:
     heard = str(item.get("heard") or "").strip().lower()
-    if heard and any(tok in transcript_lower for tok in re.findall(r"\w+", heard) if len(tok) >= 2):
+    if heard and any(tok in transcript_lower for tok in _ALNUM_TOKEN_RE.findall(heard) if len(tok) >= 2):
         return True
     if product is not None:
         terms = [product["name"]] + list(product.get("aliases") or []) + _EXTRA_COLLOQUIAL_ALIASES.get(
@@ -531,10 +594,10 @@ def _is_grounded_in_transcript(
         for term in terms:
             t = str(term).strip().lower()
             if t and (
-                re.search(r"(?<!\w)" + re.escape(t) + r"(?!\w)", transcript_lower)
+                re.search(_WB_LEFT + re.escape(t) + _WB_RIGHT, transcript_lower)
                 or (
                     _strip_connectors(t)
-                    and re.search(r"(?<!\w)" + re.escape(_strip_connectors(t)) + r"(?!\w)", collapsed_t)
+                    and re.search(_WB_LEFT + re.escape(_strip_connectors(t)) + _WB_RIGHT, collapsed_t)
                 )
             ):
                 return True

@@ -11,6 +11,7 @@ from app.schemas import (
     SmartCashScenarioOut,
     StockHealthItemOut,
 )
+from app.services.localization import get_product_name_hi
 from app.services.stock_health import compute_stock_health_for_shop
 
 SCENARIO_LABELS = {
@@ -89,6 +90,7 @@ def optimise_scenario_items(
                 SmartCashExcludedOut(
                     product_id=item.product_id,
                     name=item.name,
+                    name_hi=item.name_hi or get_product_name_hi(item.name),
                     unit=item.unit,
                     needed_qty=float(item.recommended_qty),
                     min_cost_required=None,
@@ -112,6 +114,7 @@ def optimise_scenario_items(
                 SmartCashExcludedOut(
                     product_id=item.product_id,
                     name=item.name,
+                    name_hi=item.name_hi or get_product_name_hi(item.name),
                     unit=item.unit,
                     needed_qty=needed_qty,
                     min_cost_required=round(moq * unit_cost, 2),
@@ -129,6 +132,7 @@ def optimise_scenario_items(
                 SmartCashExcludedOut(
                     product_id=item.product_id,
                     name=item.name,
+                    name_hi=item.name_hi or get_product_name_hi(item.name),
                     unit=item.unit,
                     needed_qty=needed_qty,
                     min_cost_required=round(moq * unit_cost, 2),
@@ -153,6 +157,7 @@ def optimise_scenario_items(
                 SmartCashExcludedOut(
                     product_id=item.product_id,
                     name=item.name,
+                    name_hi=item.name_hi or get_product_name_hi(item.name),
                     unit=item.unit,
                     needed_qty=target_qty,
                     min_cost_required=min_cost,
@@ -228,6 +233,7 @@ def optimise_scenario_items(
             SmartCashItemOut(
                 product_id=item.product_id,
                 name=item.name,
+                name_hi=item.name_hi or get_product_name_hi(item.name),
                 unit=item.unit,
                 qty=qty,
                 recommended_qty=float(item.recommended_qty),

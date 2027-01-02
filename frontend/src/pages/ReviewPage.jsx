@@ -10,7 +10,14 @@ import {
 import { createOrder } from "../api";
 import ConfirmDialog from "../components/ConfirmDialog";
 import ErrorBanner from "../components/ErrorBanner";
-import { formatNum, translateProductName, translateUnit, useLanguage } from "../i18n";
+import {
+  formatNum,
+  fromHindiDigits,
+  toHindiDigits,
+  translateProductName,
+  translateUnit,
+  useLanguage,
+} from "../i18n";
 
 export default function ReviewPage({
   products,
@@ -146,7 +153,7 @@ export default function ReviewPage({
                   <div className="min-w-0 flex-1">
                     {item.product_id ? (
                       <h2 className="text-lg font-extrabold text-[#0F172A]">
-                        {translateProductName(item.name, lang)}
+                        {translateProductName(item.name, lang, [], item.name_hi)}
                       </h2>
                     ) : (
                       <div>
@@ -175,7 +182,7 @@ export default function ReviewPage({
                           <option value="">{t.review.chooseProduct}...</option>
                           {products.map((p) => (
                             <option key={p.id} value={p.id}>
-                              {translateProductName(p.name, lang, p.aliases)} ({translateUnit(p.unit, lang)})
+                              {translateProductName(p.name, lang, p.aliases, p.name_hi)} ({translateUnit(p.unit, lang)})
                             </option>
                           ))}
                         </select>
@@ -209,13 +216,13 @@ export default function ReviewPage({
 
                     <div className="flex items-center gap-1.5">
                       <input
-                        type="number"
-                        min="0.5"
-                        step="any"
+                        type="text"
+                        inputMode="decimal"
                         aria-label={`Quantity for ${item.name || item.heard}`}
-                        value={item.qty ?? ""}
+                        value={lang === "hi" ? toHindiDigits(item.qty ?? "") : item.qty ?? ""}
                         onChange={(e) => {
-                          const val = e.target.value === "" ? null : Number(e.target.value);
+                          const raw = fromHindiDigits(e.target.value).replace(/[^\d.]/g, "");
+                          const val = raw === "" ? null : Number(raw);
                           const invalid = val === null || val <= 0 || val > maxSensible;
                           onUpdateDraftItem(item.key, {
                             qty: val,
@@ -289,7 +296,7 @@ export default function ReviewPage({
             >
               {products.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {translateProductName(p.name, lang, p.aliases)} ({translateUnit(p.unit, lang)})
+                  {translateProductName(p.name, lang, p.aliases, p.name_hi)} ({translateUnit(p.unit, lang)})
                 </option>
               ))}
             </select>
@@ -300,10 +307,10 @@ export default function ReviewPage({
             </label>
             <input
               id="add-product-qty"
-              type="number"
-              min="1"
-              value={addQty}
-              onChange={(e) => setAddQty(e.target.value)}
+              type="text"
+              inputMode="decimal"
+              value={lang === "hi" ? toHindiDigits(addQty) : addQty}
+              onChange={(e) => setAddQty(fromHindiDigits(e.target.value).replace(/[^\d.]/g, ""))}
               className="mt-1.5 min-h-[44px] w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-base font-bold outline-none focus:border-[#B91C1C]"
             />
           </div>
@@ -332,7 +339,7 @@ export default function ReviewPage({
       <ConfirmDialog
         open={confirmOpen}
         title={t.review.dialogTitle}
-        message={`${draftItems.length} item(s)`}
+        message={`${formatNum(draftItems.length, lang)} ${lang === "hi" ? "सामान" : "item(s)"}`}
         confirmLabel={t.review.dialogBtn}
         busy={submitting}
         onConfirm={handleConfirmOrder}

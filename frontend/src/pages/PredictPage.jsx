@@ -199,7 +199,7 @@ export default function PredictPage() {
                         <div className="flex items-center gap-3">
                           <ProductVisual name={item.name} category={item.category} size="sm" />
                           <h2 className="text-lg font-bold text-[#0F172A]">
-                            {translateProductName(item.name, lang)}
+                            {translateProductName(item.name, lang, item.aliases, item.name_hi)}
                           </h2>
                         </div>
                         <div className="flex flex-wrap items-center gap-1.5">
@@ -271,7 +271,7 @@ export default function PredictPage() {
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h2 className="text-lg font-bold text-[#0F172A]">
-                      {translateProductName(forecastDetail.product_name, lang)} — {formatNum(horizonDays, lang)} {t.predict.daysWord}
+                      {translateProductName(forecastDetail.product_name, lang, [], forecastDetail.name_hi)} — {formatNum(horizonDays, lang)} {t.predict.daysWord}
                     </h2>
                   </div>
                   {forecastDetail.model_comparison?.length > 0 && (
@@ -324,10 +324,10 @@ export default function PredictPage() {
                                 <td className="py-2.5 pr-3 capitalize">
                                   {row.model.replace(/_/g, " ")} {isBest && "★"}
                                 </td>
-                                <td className="py-2.5 pr-3">{row.mae}</td>
-                                <td className="py-2.5 pr-3">{row.rmse}</td>
-                                <td className="py-2.5 pr-3">{row.wape}%</td>
-                                <td className="py-2.5">{row.weekly_prediction} {forecastDetail.unit}</td>
+                                <td className="py-2.5 pr-3">{formatNum(row.mae, lang)}</td>
+                                <td className="py-2.5 pr-3">{formatNum(row.rmse, lang)}</td>
+                                <td className="py-2.5 pr-3">{formatNum(row.wape, lang)}%</td>
+                                <td className="py-2.5">{formatNum(row.weekly_prediction, lang)} {translateUnit(forecastDetail.unit, lang)}</td>
                               </tr>
                             );
                           })}

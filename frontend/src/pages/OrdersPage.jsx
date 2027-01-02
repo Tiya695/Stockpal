@@ -158,7 +158,7 @@ export default function OrdersPage() {
                     {order.items
                       .map(
                         (item) =>
-                          `${translateProductName(item.name, lang)} (${formatNum(item.qty, lang)} ${translateUnit(item.unit, lang)})`
+                          `${translateProductName(item.name, lang, [], item.name_hi)} (${formatNum(item.qty, lang)} ${translateUnit(item.unit, lang)})`
                       )
                       .join(", ")}
                   </p>

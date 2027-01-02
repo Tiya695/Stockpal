@@ -21,6 +21,7 @@ from app.schemas import (
     StockHealthSummaryOut,
 )
 from app.services.forecast import build_weekly_buckets, compute_product_forecast
+from app.services.localization import get_product_name_hi
 from app.services.product_discovery import accessible_products_filter
 
 
@@ -210,6 +211,7 @@ def compute_stock_health_for_shop(
                 StockHealthItemOut(
                     product_id=product.id,
                     name=product.name,
+                    name_hi=get_product_name_hi(product.name, product.aliases),
                     unit=product.unit,
                     category=product.category or "staple",
                     cost_price=cost_price,
@@ -337,6 +339,7 @@ def compute_stock_health_for_shop(
             StockHealthItemOut(
                 product_id=product.id,
                 name=product.name,
+                name_hi=get_product_name_hi(product.name, product.aliases),
                 unit=product.unit,
                 category=product.category or "staple",
                 cost_price=cost_price,

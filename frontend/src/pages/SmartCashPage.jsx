@@ -203,7 +203,7 @@ export default function SmartCashPage({ onReplaceDraftFromSmartCash }) {
           <div className="flex items-center gap-2 font-bold">
             <CheckCircle2 className="h-5 w-5" />
             <span>
-              {t.smartcash.orderSentPrefix}{placedOrderId} {t.smartcash.orderSentSuffix}
+              {t.smartcash.orderSentPrefix}{formatNum(placedOrderId, lang, { useGrouping: false })} {t.smartcash.orderSentSuffix}
             </span>
           </div>
           <button
@@ -335,7 +335,7 @@ export default function SmartCashPage({ onReplaceDraftFromSmartCash }) {
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="text-base font-bold text-[#0F172A]">
-                          {translateProductName(item.name, lang)}
+                          {translateProductName(item.name, lang, item.aliases, item.name_hi)}
                         </h3>
                         <StatusBadge status={item.status} />
                       </div>
@@ -396,7 +396,7 @@ export default function SmartCashPage({ onReplaceDraftFromSmartCash }) {
           <ul className="divide-y divide-[#F5DF9D]/60 rounded-xl bg-white px-4">
             {currentScenarioObj.excluded_items.map((ex) => (
               <li key={ex.product_id} className="py-2.5 text-sm">
-                <span className="font-bold text-[#0F172A]">{translateProductName(ex.name, lang)}</span>{" "}
+                <span className="font-bold text-[#0F172A]">{translateProductName(ex.name, lang, ex.aliases, ex.name_hi)}</span>{" "}
                 <span className="text-xs text-[#475569]">— {ex.reason}</span>
               </li>
             ))}

@@ -5,6 +5,12 @@ import App from "./App.jsx";
 import { LanguageProvider } from "./i18n.jsx";
 import "./index.css";
 
+if (import.meta.env.DEV && typeof navigator !== "undefined" && "serviceWorker" in navigator) {
+  navigator.serviceWorker.getRegistrations().then((regs) => {
+    regs.forEach((reg) => reg.unregister());
+  });
+}
+
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     <BrowserRouter>

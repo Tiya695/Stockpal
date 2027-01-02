@@ -40,6 +40,7 @@ import StatusBadge from "../components/StatusBadge";
 import {
   formatCurrency,
   formatNum,
+  matchesProductSearch,
   translateCategory,
   translateProductName,
   translateUnit,
@@ -158,7 +159,7 @@ export default function HomePage({
     if (categoryFilter !== "all" && inferProductCategory(i.name, i.category) !== categoryFilter) {
       return false;
     }
-    if (searchQuery.trim() && !i.name.toLowerCase().includes(searchQuery.trim().toLowerCase())) {
+    if (searchQuery.trim() && !matchesProductSearch(i, searchQuery)) {
       return false;
     }
     return true;
@@ -519,7 +520,7 @@ export default function HomePage({
                             <div key={step.num} className="space-y-3">
                               <div className="flex items-start gap-3 rounded-2xl border border-[#B91C1C]/25 bg-white/85 p-4 shadow-xs">
                                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#B91C1C] text-xs font-bold text-white">
-                                  {step.num}
+                                  {formatNum(step.num, lang, { minimumIntegerDigits: 2, useGrouping: false })}
                                 </span>
                                 <div className="min-w-0 flex-1">
                                   <div className="flex items-center justify-between gap-2">
@@ -534,7 +535,7 @@ export default function HomePage({
                                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F1F5F9] pb-3">
                                   <div>
                                     <span className="text-[11px] font-bold uppercase tracking-wider text-[#B91C1C]">
-                                      {step.num}
+                                      {formatNum(step.num, lang, { minimumIntegerDigits: 2, useGrouping: false })}
                                     </span>
                                     <h4 className="text-base font-bold text-[#0F172A]">
                                       {idx === 0
@@ -564,9 +565,11 @@ export default function HomePage({
                                         <div className="flex min-w-0 items-center gap-2.5">
                                           <ProductVisual name={item.name} category={item.category} size="sm" />
                                           <div className="min-w-0">
-                                            <p className="truncate text-sm font-bold text-[#0F172A]">{item.name}</p>
+                                            <p className="truncate text-sm font-bold text-[#0F172A]">
+                                              {translateProductName(item.name, lang, item.aliases, item.name_hi)}
+                                            </p>
                                             <p className="text-xs text-[#64748B]">
-                                              {item.current_stock} {item.unit} {t.dashboard.leftInStock}
+                                              {formatNum(item.current_stock, lang)} {translateUnit(item.unit, lang)} {t.dashboard.leftInStock}
                                             </p>
                                           </div>
                                         </div>
@@ -587,7 +590,13 @@ export default function HomePage({
                                         >
                                           <span className="truncate font-bold text-[#0F172A]">
                                             {t.orders.orderPrefix}
-                                            {o.id} — {o.items.map((it) => `${it.name} (${it.qty})`).join(", ")}
+                                            {formatNum(o.id, lang, { useGrouping: false })} —{" "}
+                                            {o.items
+                                              .map(
+                                                (it) =>
+                                                  `${translateProductName(it.name, lang, [], it.name_hi)} (${formatNum(it.qty, lang)} ${translateUnit(it.unit, lang)})`
+                                              )
+                                              .join(", ")}
                                           </span>
                                           <span className="shrink-0 rounded-full bg-[#FEE2E2] px-2.5 py-0.5 font-bold text-[#B91C1C]">
                                             {t.orders.statusLabels?.[o.status] || o.status}
@@ -608,9 +617,11 @@ export default function HomePage({
                                         <div className="flex min-w-0 items-center gap-2.5">
                                           <ProductVisual name={item.name} category={item.category} size="sm" />
                                           <div className="min-w-0">
-                                            <p className="truncate text-sm font-bold text-[#0F172A]">{item.name}</p>
+                                            <p className="truncate text-sm font-bold text-[#0F172A]">
+                                              {translateProductName(item.name, lang, item.aliases, item.name_hi)}
+                                            </p>
                                             <p className="text-xs text-[#64748B]">
-                                              {item.current_stock} {item.unit}
+                                              {formatNum(item.current_stock, lang)} {translateUnit(item.unit, lang)}
                                             </p>
                                           </div>
                                         </div>
@@ -681,7 +692,7 @@ export default function HomePage({
                                 : "bg-[#FEE2E2] text-[#B91C1C]"
                             }`}
                           >
-                            {step.num}
+                            {formatNum(step.num, lang, { minimumIntegerDigits: 2, useGrouping: false })}
                           </span>
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center justify-between gap-2">
@@ -729,7 +740,7 @@ export default function HomePage({
                         >
                           <div>
                             <span className="text-[11px] font-bold uppercase tracking-wider text-[#B91C1C]">
-                              {workflowSteps[activeStep].num}
+                              {formatNum(workflowSteps[activeStep].num, lang, { minimumIntegerDigits: 2, useGrouping: false })}
                             </span>
                             <h3 className="text-lg font-bold text-[#0F172A]">
                               {activeStep === 0
@@ -772,10 +783,10 @@ export default function HomePage({
                                   />
                                   <div>
                                     <p className="text-sm font-bold text-[#0F172A]">
-                                      {item.name}
+                                      {translateProductName(item.name, lang, item.aliases, item.name_hi)}
                                     </p>
                                     <p className="text-xs text-[#64748B]">
-                                      {t.dashboard.onlyLeft} {item.current_stock} {item.unit}{" "}
+                                      {t.dashboard.onlyLeft} {formatNum(item.current_stock, lang)} {translateUnit(item.unit, lang)}{" "}
                                       {t.dashboard.leftInStock}
                                     </p>
                                   </div>
@@ -816,8 +827,13 @@ export default function HomePage({
                                   >
                                     <span className="font-bold text-[#0F172A]">
                                       {t.orders.orderPrefix}
-                                      {o.id} —{" "}
-                                      {o.items.map((it) => `${it.name} (${it.qty})`).join(", ")}
+                                      {formatNum(o.id, lang, { useGrouping: false })} —{" "}
+                                      {o.items
+                                        .map(
+                                          (it) =>
+                                            `${translateProductName(it.name, lang, [], it.name_hi)} (${formatNum(it.qty, lang)} ${translateUnit(it.unit, lang)})`
+                                        )
+                                        .join(", ")}
                                     </span>
                                     <span className="rounded-full bg-[#FEE2E2] px-2.5 py-0.5 font-bold text-[#B91C1C]">
                                       {t.orders.statusLabels?.[o.status] || o.status}
@@ -859,10 +875,10 @@ export default function HomePage({
                                   />
                                   <div className="min-w-0">
                                     <p className="truncate text-sm font-bold text-[#0F172A]">
-                                      {item.name}
+                                      {translateProductName(item.name, lang, item.aliases, item.name_hi)}
                                     </p>
                                     <p className="text-xs text-[#64748B]">
-                                      {item.current_stock} {item.unit}
+                                      {formatNum(item.current_stock, lang)} {translateUnit(item.unit, lang)}
                                     </p>
                                   </div>
                                 </div>
@@ -914,7 +930,7 @@ export default function HomePage({
                             <div className="min-w-0">
                               <div className="flex flex-wrap items-center gap-2">
                                 <p className="text-sm font-bold text-[#0F172A]">
-                                  {translateProductName(item.name, lang)}
+                                  {translateProductName(item.name, lang, item.aliases, item.name_hi)}
                                 </p>
                                 <StatusBadge status={item.status} />
                               </div>
@@ -1076,7 +1092,7 @@ export default function HomePage({
                             <ProductVisual name={item.name} category={item.category} size="sm" />
                             <div className="min-w-0">
                               <p className="truncate text-base font-bold text-[#0F172A]">
-                                {translateProductName(item.name, lang)}
+                                {translateProductName(item.name, lang, item.aliases, item.name_hi)}
                               </p>
                               <p className="text-sm text-[#64748B]">
                                 {t.dashboard.available}:{" "}
@@ -1187,7 +1203,7 @@ export default function HomePage({
                           {o.items
                             .map(
                               (it) =>
-                                `${translateProductName(it.name, lang)} (${formatNum(it.qty, lang)} ${translateUnit(it.unit, lang)})`
+                                `${translateProductName(it.name, lang, [], it.name_hi)} (${formatNum(it.qty, lang)} ${translateUnit(it.unit, lang)})`
                             )
                             .join(", ")}
                         </p>

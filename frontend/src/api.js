@@ -32,6 +32,8 @@ async function request(path, options = {}) {
   const token = getStoredToken();
 
   const headers = { ...(options.headers || {}) };
+  const activeLang = localStorage.getItem("stockpal_lang") === "hi" ? "hi" : "en";
+  headers["Accept-Language"] = activeLang;
   if (token && !options.skipAuth) {
     headers.Authorization = `Bearer ${token}`;
   }

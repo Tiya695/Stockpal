@@ -76,18 +76,34 @@ def run():
         page.get_by_role("button", name="2 packet chai ki patti bhejo").click()
         page.wait_for_selector("text=Tea")
 
+        # Test multi-sentence Hinglish multi-grain input like real Shopkeeper utterance
+        page.fill("input[placeholder*='type your order']", "Ek kilo masoor Dal. Ek kilo tuar Dal. Kilo chana Dal. Paanch sau gram dhaniya. Ek kilo shakkar. AB dekho karta hai Ki nahi.")
+        page.get_by_role("button", name="Send").click()
+        page.wait_for_selector("text=Toor Dal")
+        page.wait_for_selector("text=Chana Dal")
+        page.wait_for_selector("text=Coriander Leaves")
+        page.wait_for_selector("text=Sugar")
+
         # Switch to Hindi on top navbar and verify Hindi translation, Hindi numerals, and persistence across reload
         page.get_by_role("button", name="हिंदी").first.click()
         page.wait_for_selector("text=बोलें — आवाज़ से सामान मंगाएं")
         page.reload(wait_until="networkidle")
         page.wait_for_selector("text=बोलें — आवाज़ से सामान मंगाएं")
 
-        # Verify Hindi numerals & translated headings on Inventory & SmartCash
+        # Verify Hindi numerals & translated headings/grain names on Dashboard, Inventory & SmartCash
+        page.get_by_role("link", name="डैशबोर्ड").first.click()
+        page.locator("text=StockPal कैसे काम करता है >> visible=true").wait_for()
+        page.locator("text=०१ >> visible=true").first.wait_for()
+        page.locator("text=चावल >> visible=true").first.wait_for()
+
         page.get_by_role("link", name="स्टॉक").first.click()
         page.wait_for_selector("text=आपकी दुकान का स्टॉक")
         page.wait_for_selector("text=चावल")
         page.get_by_role("link", name="स्मार्टकैश").first.click()
         page.wait_for_selector("text=₹५,०००")
+        assert page.input_value("#smartcash-budget") == "५०००", (
+            f"Expected Hindi budget input '५०००', got {page.input_value('#smartcash-budget')!r}"
+        )
 
         page.get_by_role("button", name="EN").first.click()
         page.wait_for_selector("text=SmartCash — Plan Within Budget")

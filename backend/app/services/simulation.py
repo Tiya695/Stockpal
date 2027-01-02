@@ -11,6 +11,7 @@ from app.schemas import (
     WhatIfSimulationIn,
     WhatIfSimulationOut,
 )
+from app.services.localization import get_product_name_hi
 from app.services.smartcash import optimise_scenario_items
 from app.services.stock_health import compute_stock_health_for_shop
 
@@ -125,6 +126,7 @@ def run_what_if_simulation(
             SimulatedProductOut(
                 product_id=base_item.product_id,
                 name=base_item.name,
+                name_hi=base_item.name_hi or get_product_name_hi(base_item.name),
                 unit=base_item.unit,
                 baseline_stock=base_item.current_stock,
                 simulated_stock=sim_item.current_stock,

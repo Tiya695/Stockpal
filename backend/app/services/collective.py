@@ -10,6 +10,7 @@ from app.schemas import (
     CollectiveShopShareOut,
 )
 from app.services.forecast import compute_product_forecast
+from app.services.localization import get_product_name_hi
 from app.services.stock_health import compute_stock_health_for_shop
 
 
@@ -99,6 +100,7 @@ def compute_collective_demand_for_distributor(
             CollectiveDemandItemOut(
                 product_id=pid,
                 product_name=prod.name,
+                name_hi=get_product_name_hi(prod.name, prod.aliases),
                 unit=prod.unit,
                 category=prod.category or "staple",
                 participating_shops_count=len(agg_shops[pid]),

@@ -264,3 +264,57 @@ def test_day_to_day_regional_hindi_nlp_and_auto_discovery(client, monkeypatch):
     assert len(u_item["discovery_candidates"]) >= 1
     assert any(c["source"] == "Google Search" for c in u_item["discovery_candidates"])
 
+
+def test_multi_sentence_hinglish_grains_and_wikipedia_bilingual(client, monkeypatch):
+    token = _shop_token(client)
+    headers = {"Authorization": f"Bearer {token}"}
+
+    # 1. Exact real multi-sentence kirana utterance with periods, 'tuar', 'paanch sau gram', missing qty 'Kilo chana Dal', and chatter
+    res = client.post(
+        "/voice",
+        headers=headers,
+        json={
+            "text": "Ek kilo masoor Dal. Ek kilo tuar Dal. Kilo chana Dal. Paanch sau gram dhaniya. Ek kilo shakkar. AB dekho karta hai Ki nahi."
+        },
+    )
+    assert res.status_code == 200
+    items = res.json()["items"]
+    prods = {p["id"]: p["name"] for p in client.get("/products", headers=headers).json()}
+    by_name = {prods[it["product_id"]]: it for it in items if it["product_id"] is not None}
+
+    assert "Masoor Dal" in by_name and by_name["Masoor Dal"]["qty"] == 1 and not by_name["Masoor Dal"]["needs_check"]
+    assert "Toor Dal" in by_name and by_name["Toor Dal"]["qty"] == 1 and not by_name["Toor Dal"]["needs_check"]
+    assert "Chana Dal" in by_name and by_name["Chana Dal"]["qty"] is None and by_name["Chana Dal"]["needs_check"] is True
+    assert "Coriander Leaves" in by_name and by_name["Coriander Leaves"]["qty"] == 500 and by_name["Coriander Leaves"]["unit"] == "g"
+    assert "Sugar" in by_name and by_name["Sugar"]["qty"] == 1 and not by_name["Sugar"]["needs_check"]
+    assert len(items) == 5  # conversational suffix "AB dekho karta hai Ki nahi" ignored cleanly
+
+    # 2. Unknown regional grain gets researched on Wikipedia in Hindi when Hindi is spoken, and English when English
+    async def fake_wiki_get(self, url, **kwargs):
+        u = str(url)
+        if "en.wikipedia.org/w/api.php" in u and "opensearch" in u:
+            return httpx.Response(200, json=["jhangora", ["Barnyard millet"], [""], ["https://en.wikipedia.org/wiki/Barnyard_millet"]])
+        if "hi.wikipedia.org/w/api.php" in u and "opensearch" in u:
+            return httpx.Response(200, json=["झंगोरा", ["साँवा"], [""], ["https://hi.wikipedia.org/wiki/साँवा"]])
+        if "rest_v1/page/summary" in u:
+            return httpx.Response(200, json={"extract": "Small millet grain grown in Uttarakhand hills."})
+        if "prop=langlinks" in u:
+            target = "साँवा" if "en.wikipedia.org" in u else "Barnyard millet"
+            return httpx.Response(200, json={"query": {"pages": {"1": {"langlinks": [{"*": target}]}}}})
+        return httpx.Response(404, text="")
+
+    monkeypatch.setattr(httpx.AsyncClient, "get", fake_wiki_get)
+
+    en_unk = client.post("/voice", headers=headers, json={"text": "2 kilo jhangora bhejo"}).json()["items"][0]
+    assert en_unk["product_id"] is None
+    assert en_unk["discovery_candidates"][0]["english_name"] == "Barnyard millet"
+    assert en_unk["discovery_candidates"][0]["hindi_name"] == "साँवा"
+    assert "Wikipedia" in (en_unk["clarification_question"] or "")
+
+    hi_unk = client.post("/voice", headers=headers, json={"text": "२ किलो झंगोरा भेजो"}).json()["items"][0]
+    assert hi_unk["product_id"] is None
+    assert hi_unk["detected_language"] == "hi"
+    assert hi_unk["discovery_candidates"][0]["name"] == "साँवा"
+    assert "विकिपीडिया" in (hi_unk["clarification_question"] or "")
+
+

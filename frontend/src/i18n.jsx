@@ -185,7 +185,7 @@ const TRANSLATIONS = {
       micBlocked: "Microphone permission blocked. You can still type your order below.",
       welcomeBot: 'Namaste! Tap to speak your order (for example: "5 kilo rice and 2 packet chai ki patti"). Nothing is sent until you confirm.',
       playReply: "Play spoken reply",
-      autoResearchPrompt: "Is this what you meant? Tap a result to confirm:",
+      autoResearchPrompt: "Wikipedia / Web research found this — is this what you were asking for? Tap to confirm:",
     },
     predict: {
       title: "Predict — Stock Planning Ahead",
@@ -487,7 +487,7 @@ const TRANSLATIONS = {
       micBlocked: "माइक की अनुमति नहीं है। आप नीचे लिखकर ऑर्डर दे सकते हैं।",
       welcomeBot: 'नमस्ते! दबाकर अपना ऑर्डर बोलें (जैसे: "५ किलो चावल और २ पैकेट चाय की पत्ती")। आपकी पुष्टि के बाद ही ऑर्डर जाएगा।',
       playReply: "जवाब सुनें",
-      autoResearchPrompt: "क्या आपका मतलब यही है? पुष्टि करने के लिए चुनें:",
+      autoResearchPrompt: "विकिपीडिया / वेब खोज में यह मिला — क्या आप यही पूछ रहे थे? पुष्टि करने के लिए चुनें:",
     },
     predict: {
       title: "अनुमान — आगे की तैयारी",
@@ -727,13 +727,25 @@ const CATEGORY_HI_MAP = {
   other: "अन्य",
 };
 
-export function translateProductName(name, lang = "en", aliases = []) {
+export function translateProductName(name, lang = "en", aliases = [], backendNameHi = null) {
   if (!name) return "";
   if (lang !== "hi") return name;
+  if (backendNameHi && /[\u0900-\u097F]/.test(String(backendNameHi))) {
+    return backendNameHi;
+  }
   const key = String(name).trim().toLowerCase();
   if (PRODUCT_HI_MAP[key]) return PRODUCT_HI_MAP[key];
   const devAlias = (aliases || []).find((a) => /[\u0900-\u097F]/.test(String(a)));
-  return devAlias || name;
+  return devAlias || backendNameHi || name;
+}
+
+export function matchesProductSearch(item, query) {
+  const q = String(query || "").trim().toLowerCase();
+  if (!q) return true;
+  const hiName = translateProductName(item?.name, "hi", item?.aliases, item?.name_hi).toLowerCase();
+  const enName = String(item?.name || "").toLowerCase();
+  const aliases = Array.isArray(item?.aliases) ? item.aliases.map((a) => String(a).toLowerCase()) : [];
+  return enName.includes(q) || hiName.includes(q) || aliases.some((a) => a.includes(q));
 }
 
 export function translateCategory(cat, lang = "en") {

@@ -1,3 +1,5 @@
+import asyncio
+
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
 from sqlalchemy.orm import Session
 
@@ -13,6 +15,7 @@ from app.deps import get_current_user
 from app.models import Product, Shop, User, VoiceNote
 from app.schemas import VoiceOut, VoiceStatusOut, VoiceTextIn
 from app.security import rate_limiter
+from app.services.localization import resolve_lang
 from app.services.product_discovery import (
     accessible_products_filter,
     detect_script_language,
@@ -109,25 +112,73 @@ async def process_voice(
     llm_items = await extract_order_items_with_llm(transcript, products_dicts, settings)
     if llm_items is not None:
         mode = "ai"
-        raw_items = llm_items
+        basic_fallback = parse_order_basic(transcript, products_dicts)
+        raw_items = list(llm_items)
+        llm_pids = {r.get("product_id") for r in raw_items if r.get("product_id") is not None}
+        llm_heard = {str(r.get("heard") or "").strip().lower() for r in raw_items}
+        for b_item in basic_fallback:
+            b_pid = b_item.get("product_id")
+            b_heard = str(b_item.get("heard") or "").strip().lower()
+            if b_pid is not None and b_pid not in llm_pids:
+                raw_items.append(b_item)
+                llm_pids.add(b_pid)
+            elif b_pid is None and b_heard and b_heard not in llm_heard and raw_items:
+                raw_items.append(b_item)
+                llm_heard.add(b_heard)
     else:
         mode = "basic"
         raw_items = parse_order_basic(transcript, products_dicts)
 
     items = validate_order_items(raw_items, products_dicts, transcript)
     detected_lang = detect_voice_lang(transcript)
+    ui_lang = resolve_lang(None, request.headers.get("accept-language"))
 
-    # Auto-run web/Google discovery directly when Speak encounters an unknown regional product
+    # Auto-run Wikipedia + Google/Web discovery concurrently when any grain/item is unknown
     if shop is not None:
-        for item in items:
-            if item.product_id is None and item.heard and not is_vague_unknown(item.heard):
-                disc = await discover_product(
-                    db,
-                    shop.id,
-                    item.heard,
-                    prefer_lang=detect_script_language(item.heard),
-                )
+        unknown_items = [
+            item
+            for item in items
+            if item.product_id is None and item.heard and not is_vague_unknown(item.heard)
+        ]
+        if unknown_items:
+            disc_results = await asyncio.gather(
+                *[
+                    discover_product(
+                        db,
+                        shop.id,
+                        item.heard,
+                        prefer_lang="hi"
+                        if (detect_script_language(item.heard) == "hi" or detected_lang == "hi" or ui_lang == "hi")
+                        else "en",
+                    )
+                    for item in unknown_items
+                ]
+            )
+            for item, disc in zip(unknown_items, disc_results):
                 item.discovery_candidates = disc.candidates
+                pref_hi = (
+                    detect_script_language(item.heard) == "hi"
+                    or detected_lang == "hi"
+                    or ui_lang == "hi"
+                )
+                item.detected_language = "hi" if pref_hi else "en"
+                if disc.candidates:
+                    top = disc.candidates[0]
+                    best_title = (
+                        (top.hindi_name or top.name)
+                        if pref_hi
+                        else (top.english_name or top.name)
+                    )
+                    if pref_hi:
+                        item.clarification_question = (
+                            f"मैंने विकिपीडिया पर '{item.heard}' के लिए '{best_title}' ({top.source}) खोजा। "
+                            "क्या आप यही मंगाना चाहते हैं?"
+                        )
+                    else:
+                        item.clarification_question = (
+                            f"I searched Wikipedia for '{item.heard}' and found '{best_title}' ({top.source}). "
+                            "Is this what you were asking for?"
+                        )
 
     voice_note = VoiceNote(
         user_id=current_user.id,

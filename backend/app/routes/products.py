@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -13,6 +13,7 @@ from app.schemas import (
     SuggestionOut,
 )
 from app.services.forecast import compute_suggestions_for_shop
+from app.services.localization import get_product_name_hi, localize_name, resolve_lang
 from app.services.product_discovery import (
     accessible_products_filter,
     discover_product,
@@ -26,6 +27,7 @@ def _serialize_product(
     p: Product,
     shop_inv: ShopInventory | None = None,
     viewer_shop_id: int | None = None,
+    lang: str = "en",
 ) -> ProductOut:
     if shop_inv is not None and shop_inv.custom_cost_price is not None:
         cost_price = float(shop_inv.custom_cost_price)
@@ -44,9 +46,11 @@ def _serialize_product(
         selling_price = None
         verified = False
 
+    name_hi = get_product_name_hi(p.name, p.aliases)
     return ProductOut(
         id=p.id,
-        name=p.name,
+        name=localize_name(p.name, p.aliases, lang),
+        name_hi=name_hi,
         unit=p.unit,
         aliases=p.aliases or [],
         category=p.category or "staple",
@@ -62,9 +66,11 @@ def _serialize_product(
 
 @router.get("/products", response_model=list[ProductOut])
 def list_products(
+    lang: str | None = Query(default=None),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    resolved_lang = resolve_lang(lang)
     shop_id: int | None = None
     inv_map: dict[int, ShopInventory] = {}
     if current_user.role == "shop":
@@ -82,7 +88,15 @@ def list_products(
         .order_by(Product.id.asc())
         .all()
     )
-    return [_serialize_product(p, shop_inv=inv_map.get(p.id), viewer_shop_id=shop_id) for p in products]
+    return [
+        _serialize_product(
+            p,
+            shop_inv=inv_map.get(p.id),
+            viewer_shop_id=shop_id,
+            lang=resolved_lang,
+        )
+        for p in products
+    ]
 
 
 @router.post("/products/discover", response_model=ProductDiscoverOut)

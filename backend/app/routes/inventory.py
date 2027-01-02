@@ -22,6 +22,7 @@ from app.schemas import (
     InventoryTxOut,
     InventoryUpsertIn,
 )
+from app.services.localization import get_product_name_hi
 from app.services.product_discovery import shop_can_use_product
 
 router = APIRouter(tags=["inventory"])
@@ -103,6 +104,7 @@ def get_inventory(
             InventoryItemOut(
                 product_id=prod.id,
                 name=prod.name,
+                name_hi=get_product_name_hi(prod.name, prod.aliases),
                 unit=prod.unit,
                 category=prod.category or "staple",
                 aliases=prod.aliases or [],
@@ -138,6 +140,11 @@ def get_inventory(
             id=t.id,
             product_id=t.product_id,
             product_name=tx_prods[t.product_id].name if t.product_id in tx_prods else f"Product #{t.product_id}",
+            name_hi=(
+                get_product_name_hi(tx_prods[t.product_id].name, tx_prods[t.product_id].aliases)
+                if t.product_id in tx_prods
+                else None
+            ),
             unit=tx_prods[t.product_id].unit if t.product_id in tx_prods else "",
             tx_type=t.tx_type,
             qty=float(t.qty),
@@ -240,6 +247,7 @@ def upsert_inventory_item(
     return InventoryItemOut(
         product_id=prod.id,
         name=prod.name,
+        name_hi=get_product_name_hi(prod.name, prod.aliases),
         unit=prod.unit,
         category=prod.category or "staple",
         aliases=prod.aliases or [],
@@ -317,6 +325,7 @@ def record_inventory_transaction(
         id=tx.id,
         product_id=prod.id,
         product_name=prod.name,
+        name_hi=get_product_name_hi(prod.name, prod.aliases),
         unit=prod.unit,
         tx_type=tx.tx_type,
         qty=float(tx.qty),

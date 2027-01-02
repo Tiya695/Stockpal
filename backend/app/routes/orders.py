@@ -13,6 +13,7 @@ from app.schemas import (
     OrderPatchIn,
     OrderPatchOut,
 )
+from app.services.localization import get_product_name_hi
 
 router = APIRouter(tags=["orders"])
 
@@ -129,6 +130,11 @@ def list_orders(
                     OrderLineOut(
                         product_id=line.product_id,
                         name=line.product.name if line.product else "",
+                        name_hi=(
+                            get_product_name_hi(line.product.name, line.product.aliases)
+                            if line.product
+                            else ""
+                        ),
                         qty=line.qty,
                         unit=line.unit,
                     )

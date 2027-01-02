@@ -45,17 +45,38 @@ const QUICK_SENTENCES_HI = [
 const CATEGORIES = ["regional_produce", "grain", "pulse", "green", "staple", "spice", "dairy", "other"];
 const UNITS = ["kg", "l", "packet", "bundle", "pcs", "bag", "dozen", "box"];
 
-function buildSpokenReply(data) {
+function buildSpokenReply(data, lang = "en", products = []) {
   if (!data?.items || data.items.length === 0) {
-    return "Koi valid item nahi mila. Kripya dubara bolein ya type karein.";
+    return lang === "hi"
+      ? "कोई स्पष्ट सामान नहीं मिला। कृपया दोहराएं या नीचे लिखें।"
+      : "No valid order items detected. Please try again or type below.";
   }
+  const preferHi = lang === "hi" || data.detected_language === "hi";
   const parts = data.items.map((item) => {
-    const label = item.heard || "item";
-    if (item.needs_check) return `${label} kripya check karein`;
-    if (item.action === "remove") return `${label} hata diya`;
-    return `${item.qty || ""} ${item.unit || ""} ${label} joda gaya`.trim();
+    const prod = item.product_id ? products.find((p) => p.id === item.product_id) : null;
+    const label = prod
+      ? translateProductName(prod.name, preferHi ? "hi" : "en", prod.aliases, prod.name_hi)
+      : item.heard || "item";
+    const qtyTxt = item.qty !== null && item.qty !== undefined ? formatNum(item.qty, preferHi ? "hi" : "en") : "";
+    const unitTxt = item.unit ? translateUnit(item.unit, preferHi ? "hi" : "en") : "";
+    if (item.product_id === null && item.discovery_candidates?.length > 0) {
+      const top = item.discovery_candidates[0];
+      const topTitle = (preferHi ? top.hindi_name : top.english_name) || top.name;
+      return preferHi
+        ? `${label}: विकिपीडिया खोज '${topTitle}' — क्या आप यही पूछ रहे थे?`
+        : `${label}: Wikipedia found '${topTitle}' — is this what you meant?`;
+    }
+    if (item.needs_check) {
+      return preferHi ? `${label} (कृपया मात्रा जांचें)` : `${label} (please check quantity)`;
+    }
+    if (item.action === "remove") {
+      return preferHi ? `${label} हटाया गया` : `Removed ${label}`;
+    }
+    return preferHi
+      ? `${qtyTxt} ${unitTxt} ${label} जोड़ा गया`.trim()
+      : `Added ${qtyTxt} ${unitTxt} ${label}`.trim();
   });
-  return parts.join(". ");
+  return parts.join(" • ");
 }
 
 function getSupportedMimeType() {
@@ -140,7 +161,7 @@ export default function SpeakPage({ products, onApplyVoiceItems, onProductsChang
   function resolveProductName(item) {
     if (!item.product_id) return item.heard || "Unknown item";
     const found = products.find((p) => p.id === item.product_id);
-    if (found) return translateProductName(found.name, lang, found.aliases);
+    if (found) return translateProductName(found.name, lang, found.aliases, found.name_hi);
     return translateProductName(item.heard, lang);
   }
 
@@ -166,7 +187,7 @@ export default function SpeakPage({ products, onApplyVoiceItems, onProductsChang
     try {
       const res = await sendVoice(payload);
       const userText = payload.text || res.transcript || "(Voice recording)";
-      const reply = buildSpokenReply(res);
+      const reply = buildSpokenReply(res, lang, products);
       const msgId = `a-${Date.now() + 1}`;
 
       setMessages((prev) => [
@@ -219,7 +240,7 @@ export default function SpeakPage({ products, onApplyVoiceItems, onProductsChang
         }
         setDiscoveringFor({ msgId, itemIdx, item });
         applyResolvedProductToChat(updated);
-        setNotice(`Saved alias "${item.heard}" for ${translateProductName(updated.name, lang, updated.aliases)}.`);
+        setNotice(`Saved alias "${item.heard}" for ${translateProductName(updated.name, lang, updated.aliases, updated.name_hi)}.`);
         return;
       }
 
@@ -866,10 +887,17 @@ export default function SpeakPage({ products, onApplyVoiceItems, onProductsChang
                       <div>
                         <p className="text-base font-bold">{resolveProductName(item)}</p>
                         {item.needs_check ? (
-                          <p className="mt-0.5 flex items-center gap-1 text-sm font-semibold text-amber-800">
-                            <AlertTriangle className="h-4 w-4 shrink-0 text-amber-500" />
-                            <span>{item.why || t.speak.checkLabel}</span>
-                          </p>
+                          <div className="mt-0.5 space-y-1">
+                            <p className="flex items-center gap-1 text-sm font-semibold text-amber-800">
+                              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-500" />
+                              <span>{item.why || t.speak.checkLabel}</span>
+                            </p>
+                            {item.clarification_question && (
+                              <p className="text-xs font-semibold text-[#B91C1C]">
+                                {item.clarification_question}
+                              </p>
+                            )}
+                          </div>
                         ) : (
                           <p className="mt-0.5 flex items-center gap-1 text-sm font-semibold text-[#B91C1C]">
                             <CheckCircle2 className="h-4 w-4 text-[#DC2626]" />

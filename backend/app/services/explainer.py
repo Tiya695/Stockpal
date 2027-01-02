@@ -9,6 +9,7 @@ from app.config import Settings
 from app.models import Product
 from app.schemas import InsightExplainOut, ProductInsightOut, StockHealthItemOut
 from app.services.forecast import compute_product_forecast
+from app.services.localization import get_product_name_hi, get_unit_hi
 from app.services.stock_health import compute_stock_health_for_shop
 
 _NUM_RE = re.compile(r"\d+(?:\.\d+)?")
@@ -84,9 +85,11 @@ def _build_deterministic_insight(
             f"stock bacha hai jo ~{days_str} din chalega. {item.recommended_qty} {item.unit} order karne ki salah hai."
         )
     elif language == "hi":
+        hi_name = item.name_hi or get_product_name_hi(item.name)
+        hi_unit = get_unit_hi(item.unit)
         explanation = (
-            f"{item.name} की मांग {trend_pct:+.1f}% है। अनुमानित स्टॉक {item.current_stock:.1f} {item.unit} है "
-            f"जो लगभग {days_str} दिन चलेगा। {item.recommended_qty} {item.unit} मंगवाने की सलाह है।"
+            f"{hi_name} की मांग {trend_pct:+.1f}% है। अनुमानित स्टॉक {item.current_stock:.1f} {hi_unit} है "
+            f"जो लगभग {days_str} दिन चलेगा। {item.recommended_qty} {hi_unit} मंगवाने की सलाह है।"
         )
     else:
         explanation = (
@@ -112,6 +115,7 @@ def _build_deterministic_insight(
     return ProductInsightOut(
         product_id=item.product_id,
         product_name=item.name,
+        name_hi=item.name_hi or get_product_name_hi(item.name),
         unit=item.unit,
         why_recommended=why,
         historical_basis=basis,

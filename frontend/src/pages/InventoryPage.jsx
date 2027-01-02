@@ -31,7 +31,9 @@ import {
   formatCurrency,
   formatNum,
   fromHindiDigits,
+  matchesProductSearch,
   toHindiDigits,
+  translateCategory,
   translateProductName,
   translateUnit,
   useLanguage,
@@ -269,7 +271,7 @@ export default function InventoryPage({ onProductsChanged }) {
   const onboarding = inventory?.onboarding || {};
   const allItems = inventory?.items || [];
   const filteredItems = searchQuery.trim()
-    ? allItems.filter((it) => it.name.toLowerCase().includes(searchQuery.trim().toLowerCase()))
+    ? allItems.filter((it) => matchesProductSearch(it, searchQuery))
     : allItems;
   const txs = inventory?.recent_transactions || [];
 
@@ -370,7 +372,7 @@ export default function InventoryPage({ onProductsChanged }) {
               >
                 {catalog.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.name} ({p.unit})
+                    {translateProductName(p.name, lang, p.aliases, p.name_hi)} ({translateUnit(p.unit, lang)})
                   </option>
                 ))}
               </select>
@@ -543,7 +545,7 @@ export default function InventoryPage({ onProductsChanged }) {
                 className="min-h-[44px] rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-sm font-semibold outline-none focus:border-[#B91C1C] focus:bg-white"
               >
                 {CATEGORIES.map((c) => (
-                  <option key={c} value={c}>{c}</option>
+                  <option key={c} value={c}>{translateCategory(c, lang)}</option>
                 ))}
               </select>
               <select
@@ -552,7 +554,7 @@ export default function InventoryPage({ onProductsChanged }) {
                 className="min-h-[44px] rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-sm font-semibold outline-none focus:border-[#B91C1C] focus:bg-white"
               >
                 {UNITS.map((u) => (
-                  <option key={u} value={u}>{u}</option>
+                  <option key={u} value={u}>{translateUnit(u, lang)}</option>
                 ))}
               </select>
               <input
@@ -622,11 +624,11 @@ export default function InventoryPage({ onProductsChanged }) {
                   {txs.slice(0, 5).map((tx) => (
                     <li key={tx.id} className="flex items-center justify-between py-2.5">
                       <span className="font-semibold text-[#0F172A]">
-                        {tx.product_name}{" "}
+                        {translateProductName(tx.product_name, lang, [], tx.name_hi)}{" "}
                         <span className="text-xs text-[#64748B]">({tx.tx_type.replace("_", " ")})</span>
                       </span>
                       <span className="font-bold text-[#B91C1C]">
-                        {tx.qty} {tx.unit}
+                        {formatNum(tx.qty, lang)} {translateUnit(tx.unit, lang)}
                       </span>
                     </li>
                   ))}
@@ -674,7 +676,7 @@ export default function InventoryPage({ onProductsChanged }) {
             <div className="stockpal-surface divide-y divide-[#F1F5F9] overflow-hidden rounded-3xl">
               {filteredItems.map((item) => {
                 const st = resolveItemStatus(item);
-                const dispName = translateProductName(item.name, lang, item.aliases);
+                const dispName = translateProductName(item.name, lang, item.aliases, item.name_hi);
                 const dispUnit = translateUnit(item.unit, lang);
                 const rawTx = txQtyMap[item.product_id] ?? "1";
                 return (

@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.models import DemandAnomaly, Invoice, InvoiceLine, Product
 from app.schemas import AnomaliesResponseOut, AnomalyAlertOut
 from app.services.forecast import build_weekly_buckets
+from app.services.localization import get_product_name_hi
 from app.services.stock_health import compute_stock_health_for_shop
 
 
@@ -58,6 +59,7 @@ def detect_anomalies_for_shop(
                     AnomalyAlertOut(
                         product_id=pid,
                         product_name=product.name,
+                        name_hi=get_product_name_hi(product.name, product.aliases),
                         unit=product.unit,
                         anomaly_type="unusual_quantity",
                         severity="high",
@@ -75,6 +77,7 @@ def detect_anomalies_for_shop(
                     AnomalyAlertOut(
                         product_id=pid,
                         product_name=product.name,
+                        name_hi=get_product_name_hi(product.name, product.aliases),
                         unit=product.unit,
                         anomaly_type="demand_spike",
                         severity="high" if z_score >= 2.5 or pct_diff >= 60.0 else "medium",
@@ -92,6 +95,7 @@ def detect_anomalies_for_shop(
                     AnomalyAlertOut(
                         product_id=pid,
                         product_name=product.name,
+                        name_hi=get_product_name_hi(product.name, product.aliases),
                         unit=product.unit,
                         anomaly_type="demand_drop",
                         severity="medium",
@@ -111,6 +115,7 @@ def detect_anomalies_for_shop(
                     AnomalyAlertOut(
                         product_id=pid,
                         product_name=product.name,
+                        name_hi=get_product_name_hi(product.name, product.aliases),
                         unit=product.unit,
                         anomaly_type="inconsistent_consumption",
                         severity="low",
@@ -130,6 +135,7 @@ def detect_anomalies_for_shop(
                 AnomalyAlertOut(
                     product_id=pid,
                     product_name=product.name,
+                    name_hi=get_product_name_hi(product.name, product.aliases),
                     unit=product.unit,
                     anomaly_type="potential_overstock",
                     severity="low",

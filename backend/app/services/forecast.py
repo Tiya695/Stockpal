@@ -19,6 +19,7 @@ from app.schemas import (
     ProductForecastOut,
     SuggestionOut,
 )
+from app.services.localization import get_product_name_hi
 
 
 def _format_num(value: float) -> str:
@@ -115,6 +116,7 @@ def compute_suggestions_for_shop(
             SuggestionOut(
                 product_id=product.id,
                 name=product.name,
+                name_hi=get_product_name_hi(product.name, product.aliases),
                 qty=suggest_qty,
                 unit=product.unit,
                 reason=reason,
@@ -334,6 +336,7 @@ def compute_product_forecast(
         return ProductForecastOut(
             product_id=product.id,
             product_name=product.name,
+            name_hi=get_product_name_hi(product.name, product.aliases),
             unit=product.unit,
             data_points=0,
             data_source="none",
@@ -452,6 +455,7 @@ def compute_product_forecast(
     return ProductForecastOut(
         product_id=product.id,
         product_name=product.name,
+        name_hi=get_product_name_hi(product.name, product.aliases),
         unit=product.unit,
         data_points=non_zero_points,
         data_source=data_source,

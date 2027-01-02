@@ -1,3 +1,4 @@
+import asyncio
 import html
 import re
 from difflib import SequenceMatcher
@@ -8,9 +9,13 @@ from sqlalchemy.orm import Session
 
 from app.models import Product, ShopInventory
 from app.schemas import DiscoveryCandidateOut, ProductDiscoverOut, ProductOut
+from app.services.localization import get_product_name_hi
 
 _DEVANAGARI_RE = re.compile(r"[\u0900-\u097F]")
 _VAGUE_HEARD = {"woh wala", "woh", "ye", "wala", "item", "cheez", "samaan", "samaaan", "packet", "pack"}
+
+
+_WORD_TOKEN_RE = re.compile(r"(?:[^\W\d_]|[\u0900-\u0963\u0970-\u097F])+")
 
 
 def detect_script_language(text: str) -> str:
@@ -18,7 +23,7 @@ def detect_script_language(text: str) -> str:
 
 
 def is_vague_unknown(heard: str) -> bool:
-    tokens = {t.lower() for t in re.findall(r"[^\W\d_]+", heard or "")}
+    tokens = {t.lower() for t in _WORD_TOKEN_RE.findall(heard or "")}
     return not tokens or tokens.issubset(_VAGUE_HEARD)
 
 
@@ -57,6 +62,7 @@ def _to_product_out(p: Product) -> ProductOut:
     return ProductOut(
         id=p.id,
         name=p.name,
+        name_hi=get_product_name_hi(p.name, p.aliases),
         unit=p.unit,
         aliases=p.aliases or [],
         category=p.category or "staple",
@@ -184,22 +190,54 @@ async def _lookup_wikipedia(query: str, prefer_lang: str) -> list[DiscoveryCandi
 
     try:
         async with httpx.AsyncClient(timeout=4.0, headers=headers) as client:
-            search_url = (
-                f"https://{wiki_lang}.wikipedia.org/w/api.php"
-                f"?action=opensearch&search={quote(query)}&limit=3&namespace=0&format=json"
-            )
-            r = await client.get(search_url)
-            if r.status_code != 200 or not isinstance(r.json(), list):
+            search_queries = [query]
+            if not _DEVANAGARI_RE.search(query):
+                search_queries.extend([f"{query} grain", f"{query} pulse", f"{query} plant"])
+
+            titles: list[str] = []
+            urls: list[str] = []
+            active_wiki = wiki_lang
+
+            for sq in search_queries:
+                search_url = (
+                    f"https://{active_wiki}.wikipedia.org/w/api.php"
+                    f"?action=opensearch&search={quote(sq)}&limit=3&namespace=0&format=json"
+                )
+                r = await client.get(search_url)
+                if r.status_code == 200 and isinstance(r.json(), list):
+                    data = r.json()
+                    cand_titles = [
+                        t
+                        for t in (data[1] if len(data) > 1 else [])
+                        if not any(bad in t.lower() for bad in ("moitra", "politician", "film", "actor", "actress", "football", "election"))
+                    ]
+                    if cand_titles:
+                        titles = data[1]
+                        urls = data[3] if len(data) > 3 else []
+                        break
+
+            # Fallback to the other Wikipedia language if primary had zero hits
+            if not titles:
+                active_wiki = other_lang
+                other_lang = wiki_lang
+                fb_url = (
+                    f"https://{active_wiki}.wikipedia.org/w/api.php"
+                    f"?action=opensearch&search={quote(query)}&limit=3&namespace=0&format=json"
+                )
+                r = await client.get(fb_url)
+                if r.status_code == 200 and isinstance(r.json(), list):
+                    data = r.json()
+                    titles = data[1] if len(data) > 1 else []
+                    urls = data[3] if len(data) > 3 else []
+
+            if not titles:
                 return candidates
-            data = r.json()
-            titles = data[1] if len(data) > 1 else []
-            urls = data[3] if len(data) > 3 else []
 
             for idx, title in enumerate(titles[:2]):
                 # Skip unrelated politician / celebrity articles when user searches grocery items
-                if any(bad in title.lower() for bad in ("moitra", "politician", "film", "actor", "election")):
+                if any(bad in title.lower() for bad in ("moitra", "politician", "film", "actor", "actress", "football", "election")):
                     continue
-                sum_url = f"https://{wiki_lang}.wikipedia.org/api/rest_v1/page/summary/{quote(title)}"
+                sum_url = f"https://{active_wiki}.wikipedia.org/api/rest_v1/page/summary/{quote(title)}"
                 sr = await client.get(sum_url)
                 extract = ""
                 page_url = urls[idx] if idx < len(urls) else None
@@ -215,7 +253,7 @@ async def _lookup_wikipedia(query: str, prefer_lang: str) -> list[DiscoveryCandi
                 translated_title: str | None = None
                 try:
                     ll_url = (
-                        f"https://{wiki_lang}.wikipedia.org/w/api.php"
+                        f"https://{active_wiki}.wikipedia.org/w/api.php"
                         f"?action=query&titles={quote(title)}&prop=langlinks&lllang={other_lang}&format=json"
                     )
                     llr = await client.get(ll_url)
@@ -229,8 +267,8 @@ async def _lookup_wikipedia(query: str, prefer_lang: str) -> list[DiscoveryCandi
                 except Exception:
                     pass
 
-                en_name = title if wiki_lang == "en" else translated_title
-                hi_name = title if wiki_lang == "hi" else translated_title
+                en_name = title if active_wiki == "en" else translated_title
+                hi_name = title if active_wiki == "hi" else translated_title
                 display_name = (
                     (hi_name or title)
                     if prefer_lang == "hi"
@@ -246,7 +284,7 @@ async def _lookup_wikipedia(query: str, prefer_lang: str) -> list[DiscoveryCandi
                         suggested_category=cat,
                         suggested_unit=unit,
                         description=extract or f"Wikipedia reference for {title}",
-                        source="Wikipedia" if wiki_lang == "en" else "Wikipedia (हिंदी)",
+                        source="Wikipedia" if active_wiki == "en" else "Wikipedia (हिंदी)",
                         source_url=page_url,
                         match_type="external_lookup",
                         confidence=0.66,
@@ -331,12 +369,12 @@ async def discover_product(
                 message=f"Found '{p.name}' directly in your StockPal catalog.",
             )
 
-    # 2. Fuzzy catalog match (threshold 0.72 — presented to user, never auto-substituted)
+    # 2. Fuzzy catalog match (strict threshold 0.84 to avoid cross-product confusion like mahua vs bathua)
     fuzzy: list[DiscoveryCandidateOut] = []
     for p in products:
         terms = [p.name.lower()] + [str(a).strip().lower() for a in (p.aliases or [])]
         best = max(SequenceMatcher(None, q_lower, t).ratio() for t in terms if t)
-        if best >= 0.72:
+        if best >= 0.84:
             hi_aliases = [str(a) for a in (p.aliases or []) if _DEVANAGARI_RE.search(str(a))]
             fuzzy.append(
                 DiscoveryCandidateOut(
@@ -356,10 +394,12 @@ async def discover_product(
     fuzzy.sort(key=lambda c: -c.confidence)
     fuzzy = fuzzy[:3]
 
-    # 3. Direct Google/Web + Wikipedia + OpenFoodFacts lookup (deterministic, no Gemini required)
-    ext_google = await _lookup_google_search(cleaned, detected_lang)
-    ext_wiki = await _lookup_wikipedia(cleaned, detected_lang)
-    ext_off = await _lookup_openfoodfacts(cleaned)
+    # 3. Direct Google/Web + Wikipedia + OpenFoodFacts lookup (concurrent, no Gemini required)
+    ext_google, ext_wiki, ext_off = await asyncio.gather(
+        _lookup_google_search(cleaned, detected_lang),
+        _lookup_wikipedia(cleaned, detected_lang),
+        _lookup_openfoodfacts(cleaned),
+    )
     candidates = fuzzy + ext_google + ext_wiki + ext_off
 
     # Deduplicate candidates by lowercase name
